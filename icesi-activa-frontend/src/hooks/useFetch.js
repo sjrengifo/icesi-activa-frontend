@@ -1,0 +1,29 @@
+import { useState, useEffect, useCallback } from 'react'
+
+/**
+ * Generic data fetching hook.
+ * @param {Function} fetchFn - Async function that returns data
+ * @param {Array} deps - Dependency array (default: [])
+ * @returns {{ data, loading, error, refetch, setData }}
+ */
+export function useFetch(fetchFn, deps = []) {
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  const load = useCallback(() => {
+    setLoading(true)
+    setError(null)
+    fetchFn()
+      .then(setData)
+      .catch(setError)
+      .finally(() => setLoading(false))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps)
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  return { data, loading, error, refetch: load, setData }
+}
