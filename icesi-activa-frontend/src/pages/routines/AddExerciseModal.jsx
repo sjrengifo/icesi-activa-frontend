@@ -16,18 +16,27 @@ export function AddExerciseModal({ open, onClose, onAdd }) {
   const { data: exercises, loading } = useFetch(exerciseApi.getExercises)
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState(null)
-  const [detail, setDetail] = useState({ order: 1, sets: 3, reps: 10, weight: '', restSeconds: 60, weekDay: 'MONDAY', notes: '' })
+  const [detail, setDetail] = useState({ orderNumber: 1, setsNumber: 3, repetitions: 10, weightValue: '', restSeconds: 60, weekDay: 'MONDAY', notesText: '' })
   const [saving, setSaving] = useState(false)
 
   const filtered = (exercises ?? []).filter((ex) =>
-    (ex.name ?? ex.exerciseName ?? '').toLowerCase().includes(search.toLowerCase())
+    (ex.exerciseName ?? ex.name ?? '').toLowerCase().includes(search.toLowerCase())
   )
 
   const handleAdd = async () => {
     if (!selected) return
     setSaving(true)
     try {
-      await onAdd({ exerciseId: selected.id, ...detail, weight: detail.weight ? Number(detail.weight) : null })
+      await onAdd({
+        exerciseId: selected.id,
+        orderNumber: detail.orderNumber ? Number(detail.orderNumber) : null,
+        setsNumber: detail.setsNumber ? Number(detail.setsNumber) : null,
+        repetitions: detail.repetitions ? Number(detail.repetitions) : null,
+        weightValue: detail.weightValue ? Number(detail.weightValue) : null,
+        restSeconds: detail.restSeconds ? Number(detail.restSeconds) : null,
+        weekDay: detail.weekDay,
+        notesText: detail.notesText || null,
+      })
       onClose()
       setSelected(null)
     } finally {
@@ -57,7 +66,7 @@ export function AddExerciseModal({ open, onClose, onAdd }) {
                   transition: 'background 0.15s',
                 }}
               >
-                {ex.name ?? ex.exerciseName}
+                {ex.exerciseName ?? ex.name}
               </div>
             ))}
           </div>
@@ -65,10 +74,10 @@ export function AddExerciseModal({ open, onClose, onAdd }) {
           {selected && (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
               {[
-                { name: 'order', label: 'Orden', type: 'number' },
-                { name: 'sets', label: 'Series', type: 'number' },
-                { name: 'reps', label: 'Repeticiones', type: 'number' },
-                { name: 'weight', label: 'Peso (kg)', type: 'number' },
+                { name: 'orderNumber', label: 'Orden', type: 'number' },
+                { name: 'setsNumber', label: 'Series', type: 'number' },
+                { name: 'repetitions', label: 'Repeticiones', type: 'number' },
+                { name: 'weightValue', label: 'Peso (kg)', type: 'number' },
                 { name: 'restSeconds', label: 'Descanso (seg)', type: 'number' },
               ].map(({ name, label, type }) => (
                 <div key={name}>

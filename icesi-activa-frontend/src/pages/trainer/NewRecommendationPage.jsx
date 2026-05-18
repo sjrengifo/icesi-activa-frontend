@@ -25,7 +25,7 @@ export default function NewRecommendationPage() {
   const { data: assignments } = useFetch(() => assignmentsApi.getTrainerAssignments(user?.id), [user?.id])
   const assignedUsers = (assignments ?? []).filter((a) => a.active ?? a.isActive)
 
-  const [form, setForm] = useState({ userId: preUserId, title: '', type: 'TIP', content: '', validUntil: '' })
+  const [form, setForm] = useState({ userId: preUserId, recommendationTitle: '', recommendationType: 'TIP', recommendationContent: '', validUntilDate: '' })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -38,10 +38,10 @@ export default function NewRecommendationPage() {
     try {
       await recsApi.createRecommendation({
         userId: Number(form.userId),
-        title: form.title,
-        type: form.type,
-        content: form.content,
-        validUntilDate: form.validUntil || null,
+        recommendationTitle: form.recommendationTitle,
+        recommendationType: form.recommendationType,
+        recommendationContent: form.recommendationContent,
+        validUntilDate: form.validUntilDate || null,
       })
       navigate(-1)
     } catch (err) {
@@ -71,21 +71,21 @@ export default function NewRecommendationPage() {
         </FormField>
 
         <FormField label="Título" required>
-          <input className="form-control" name="title" value={form.title} onChange={handleChange} placeholder="Ej: Mejora tu técnica de sentadilla" required />
+          <input className="form-control" name="recommendationTitle" value={form.recommendationTitle} onChange={handleChange} placeholder="Ej: Mejora tu técnica de sentadilla" required />
         </FormField>
 
         <FormField label="Tipo" required>
-          <select className="form-control" name="type" value={form.type} onChange={handleChange}>
+          <select className="form-control" name="recommendationType" value={form.recommendationType} onChange={handleChange}>
             {REC_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
         </FormField>
 
         <FormField label="Contenido" required>
-          <textarea className="form-control" name="content" value={form.content} onChange={handleChange} placeholder="Describe la recomendación en detalle..." required style={{ minHeight: '120px' }} />
+          <textarea className="form-control" name="recommendationContent" value={form.recommendationContent} onChange={handleChange} placeholder="Describe la recomendación en detalle..." required style={{ minHeight: '120px' }} />
         </FormField>
 
         <FormField label="Válido hasta">
-          <input className="form-control" type="date" name="validUntil" value={form.validUntil} onChange={handleChange} />
+          <input className="form-control" type="date" name="validUntilDate" value={form.validUntilDate} onChange={handleChange} />
         </FormField>
 
         <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '0.5rem' }}>

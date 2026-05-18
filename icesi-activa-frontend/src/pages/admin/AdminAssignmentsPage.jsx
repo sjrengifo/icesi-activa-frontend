@@ -15,7 +15,7 @@ export default function AdminAssignmentsPage() {
   const { data: trainers } = useFetch(() => usersApi.getUsersByRole('TRAINER'))
   const { data: students } = useFetch(() => usersApi.getUsersByRole('STUDENT'))
   const [showModal, setShowModal] = useState(false)
-  const [form, setForm] = useState({ trainerId: '', userId: '', notes: '' })
+  const [form, setForm] = useState({ trainerId: '', userId: '', notesText: '' })
   const [saving, setSaving] = useState(false)
   const [deactivating, setDeactivating] = useState(null)
 
@@ -25,7 +25,7 @@ export default function AdminAssignmentsPage() {
     e.preventDefault()
     setSaving(true)
     try {
-      await assignmentsApi.createAssignment({ trainerId: Number(form.trainerId), userId: Number(form.userId), notes: form.notes })
+      await assignmentsApi.createAssignment({ trainerId: Number(form.trainerId), userId: Number(form.userId), notesText: form.notesText })
       setShowModal(false)
       refetch()
     } finally {
@@ -97,7 +97,7 @@ export default function AdminAssignmentsPage() {
             </select>
           </FormField>
           <FormField label="Notas">
-            <textarea className="form-control" name="notes" value={form.notes} onChange={handleChange} placeholder="Observaciones opcionales..." />
+            <textarea className="form-control" name="notesText" value={form.notesText} onChange={handleChange} placeholder="Observaciones opcionales..." />
           </FormField>
           <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
             <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>Cancelar</button>
