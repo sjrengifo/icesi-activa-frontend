@@ -16,8 +16,8 @@ export default function EventFormPage() {
   const { data: spaces } = useFetch(spacesApi.getSpaces)
 
   const [form, setForm] = useState({
-    name: '', description: '', type: 'CLASS', eventDate: '', duration: 60,
-    capacity: '', spaceId: '', imageUrl: '', price: '', requiresRegistration: true, status: 'SCHEDULED',
+    eventName: '', eventDesc: '', eventType: 'CLASS', eventDate: '', durationMinutes: 60,
+    maxCapacity: '', spaceId: '', imageUrl: '', priceAmount: '', requiresRegistration: true, eventStatus: 'SCHEDULED',
   })
   const [loading, setLoading] = useState(isEdit)
   const [saving, setSaving] = useState(false)
@@ -27,17 +27,17 @@ export default function EventFormPage() {
     if (!isEdit) return
     eventApi.getEventById(id)
       .then((ev) => setForm({
-        name: ev.name ?? ev.eventName ?? '',
-        description: ev.description ?? ev.eventDesc ?? '',
-        type: ev.type ?? ev.eventType ?? 'CLASS',
+        eventName: ev.eventName ?? ev.name ?? '',
+        eventDesc: ev.eventDesc ?? ev.description ?? '',
+        eventType: ev.eventType ?? ev.type ?? 'CLASS',
         eventDate: ev.eventDate ? ev.eventDate.slice(0, 16) : '',
-        duration: ev.durationMinutes ?? 60,
-        capacity: ev.maxCapacity ?? ev.capacity ?? '',
-        spaceId: ev.space?.id ?? '',
+        durationMinutes: ev.durationMinutes ?? ev.duration ?? 60,
+        maxCapacity: ev.maxCapacity ?? ev.capacity ?? '',
+        spaceId: ev.spaceId ?? ev.space?.id ?? '',
         imageUrl: ev.imageUrl ?? '',
-        price: ev.priceAmount ?? ev.price ?? '',
+        priceAmount: ev.priceAmount ?? ev.price ?? '',
         requiresRegistration: ev.requiresRegistration ?? true,
-        status: ev.status ?? ev.eventStatus ?? 'SCHEDULED',
+        eventStatus: ev.eventStatus ?? ev.status ?? 'SCHEDULED',
       }))
       .catch(() => setError('No se pudo cargar el evento.'))
       .finally(() => setLoading(false))
@@ -52,9 +52,9 @@ export default function EventFormPage() {
     try {
       const payload = {
         ...form,
-        duration: Number(form.duration),
-        capacity: form.capacity ? Number(form.capacity) : null,
-        price: form.price ? Number(form.price) : 0,
+        durationMinutes: Number(form.durationMinutes),
+        maxCapacity: form.maxCapacity ? Number(form.maxCapacity) : null,
+        priceAmount: form.priceAmount ? Number(form.priceAmount) : 0,
         spaceId: form.spaceId ? Number(form.spaceId) : null,
       }
       if (isEdit) {
@@ -81,16 +81,16 @@ export default function EventFormPage() {
 
       <form onSubmit={handleSubmit} className="card" style={{ marginTop: '1rem' }}>
         <FormField label="Nombre" required>
-          <input className="form-control" name="name" value={form.name} onChange={handleChange} placeholder="Ej: Clase de Yoga" required />
+          <input className="form-control" name="eventName" value={form.eventName} onChange={handleChange} placeholder="Ej: Clase de Yoga" required />
         </FormField>
 
         <FormField label="Descripción" required>
-          <textarea className="form-control" name="description" value={form.description} onChange={handleChange} placeholder="Describe el evento..." required />
+          <textarea className="form-control" name="eventDesc" value={form.eventDesc} onChange={handleChange} placeholder="Describe el evento..." required />
         </FormField>
 
         <div className="form-row">
           <FormField label="Tipo" required>
-            <select className="form-control" name="type" value={form.type} onChange={handleChange}>
+            <select className="form-control" name="eventType" value={form.eventType} onChange={handleChange}>
               <option value="CLASS">Clase</option>
               <option value="WORKSHOP">Taller</option>
               <option value="TOURNAMENT">Torneo</option>
@@ -98,7 +98,7 @@ export default function EventFormPage() {
             </select>
           </FormField>
           <FormField label="Estado">
-            <select className="form-control" name="status" value={form.status} onChange={handleChange}>
+            <select className="form-control" name="eventStatus" value={form.eventStatus} onChange={handleChange}>
               <option value="SCHEDULED">Programado</option>
               <option value="CANCELLED">Cancelado</option>
               <option value="COMPLETED">Completado</option>
@@ -111,16 +111,16 @@ export default function EventFormPage() {
             <input className="form-control" type="datetime-local" name="eventDate" value={form.eventDate} onChange={handleChange} required />
           </FormField>
           <FormField label="Duración (minutos)">
-            <input className="form-control" type="number" name="duration" value={form.duration} onChange={handleChange} min="1" />
+            <input className="form-control" type="number" name="durationMinutes" value={form.durationMinutes} onChange={handleChange} min="1" />
           </FormField>
         </div>
 
         <div className="form-row">
           <FormField label="Cupos máximos">
-            <input className="form-control" type="number" name="capacity" value={form.capacity} onChange={handleChange} min="1" placeholder="Sin límite" />
+            <input className="form-control" type="number" name="maxCapacity" value={form.maxCapacity} onChange={handleChange} min="1" placeholder="Sin límite" />
           </FormField>
           <FormField label="Precio ($)">
-            <input className="form-control" type="number" name="price" value={form.price} onChange={handleChange} min="0" step="0.01" placeholder="0 = gratuito" />
+            <input className="form-control" type="number" name="priceAmount" value={form.priceAmount} onChange={handleChange} min="0" step="0.01" placeholder="0 = gratuito" />
           </FormField>
         </div>
 
@@ -128,7 +128,7 @@ export default function EventFormPage() {
           <select className="form-control" name="spaceId" value={form.spaceId} onChange={handleChange}>
             <option value="">— Sin espacio asignado —</option>
             {(spaces ?? []).map((s) => (
-              <option key={s.id} value={s.id}>{s.name ?? s.spaceName}</option>
+              <option key={s.id} value={s.id}>{s.spaceName ?? s.name}</option>
             ))}
           </select>
         </FormField>

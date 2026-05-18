@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'
 import * as routineApi from '../../api/routines'
 import * as sessionApi from '../../api/sessions'
 import * as progressApi from '../../api/progress'
@@ -12,7 +11,6 @@ import { Toggle } from '../../components/forms/Toggle'
 export default function StartWorkoutPage() {
   const { id: routineId } = useParams()
   const navigate = useNavigate()
-  const { user } = useAuth()
 
   const [routine, setRoutine] = useState(null)
   const [details, setDetails] = useState([])
@@ -30,9 +28,9 @@ export default function StartWorkoutPage() {
         setDetails(d)
         setProgressForms(d.map((ex) => ({
           exerciseId: ex.exerciseId,
-          sets: ex.sets ?? '',
-          reps: ex.reps ?? '',
-          weight: ex.weight ?? '',
+          sets: ex.setsNumber ?? '',
+          reps: ex.repetitions ?? '',
+          weight: ex.weightValue ?? '',
           effort: '',
           time: '',
           notes: '',
@@ -46,13 +44,7 @@ export default function StartWorkoutPage() {
   const handleStart = async () => {
     setStarting(true)
     try {
-      const s = await sessionApi.startSession({
-        routineId: Number(routineId),
-        userId: user?.id,
-        sessionDate: new Date().toISOString().slice(0, 10),
-        startTime: new Date().toISOString(),
-        notes: '',
-      })
+      const s = await sessionApi.startSession({ routineId: Number(routineId) })
       setSession(s)
     } catch {
       setError('Error al iniciar la sesión.')
@@ -72,14 +64,13 @@ export default function StartWorkoutPage() {
         progressForms.map((f) =>
           progressApi.createProgress({
             exerciseId: f.exerciseId,
-            sessionId: session.id,
-            userId: user?.id,
+            workoutSessionId: session.id,
             completedSets: f.sets ? Number(f.sets) : null,
             completedReps: f.reps ? Number(f.reps) : null,
             weightUsed: f.weight ? Number(f.weight) : null,
             effortLevel: f.effort ? Number(f.effort) : null,
             completedTime: f.time ? Number(f.time) : null,
-            notesText: f.notes,
+            notesText: f.notes || null,
             isCompleted: f.completed,
           })
         )
@@ -100,7 +91,7 @@ export default function StartWorkoutPage() {
     <div className="page-mid">
       <div className="page-header">
         <div>
-          <h1>{routine?.name ?? routine?.routineName}</h1>
+          <h1>{routine?.routineName ?? routine?.name}</h1>
           <p className="text-muted text-sm">{session ? '✅ Sesión en curso' : 'Lista para iniciar'}</p>
         </div>
         {!session && <Button onClick={handleStart} loading={starting}>▶ Iniciar Sesión</Button>}
@@ -118,9 +109,9 @@ export default function StartWorkoutPage() {
               <div>
                 <h3 style={{ fontSize: '1rem' }}>💪 {ex.exerciseName}</h3>
                 <div className="chip-row" style={{ marginTop: '0.3rem' }}>
-                  {ex.sets && <span className="chip">{ex.sets} series</span>}
-                  {ex.reps && <span className="chip">{ex.reps} reps</span>}
-                  {ex.weight && <span className="chip">{ex.weight} kg</span>}
+                  {ex.setsNumber && <span className="chip">{ex.setsNumber} series</span>}
+                  {ex.repetitions && <span className="chip">{ex.repetitions} reps</span>}
+                  {ex.weightValue && <span className="chip">{ex.weightValue} kg</span>}
                 </div>
               </div>
               {session && (

@@ -15,7 +15,7 @@ export default function RoutineFormPage() {
   const { isTrainer } = useAuth()
 
   const [form, setForm] = useState({
-    name: '', description: '', startDate: '', endDate: '', weeklyFrequency: 3, isTemplate: false,
+    routineName: '', routineDesc: '', startDate: '', endDate: '', weeklyFrequency: 3, isTemplate: false,
   })
   const [loading, setLoading] = useState(isEdit)
   const [saving, setSaving] = useState(false)
@@ -25,12 +25,12 @@ export default function RoutineFormPage() {
     if (!isEdit) return
     routineApi.getRoutineById(id)
       .then((r) => setForm({
-        name: r.name ?? r.routineName ?? '',
-        description: r.description ?? r.routineDesc ?? '',
+        routineName: r.routineName ?? r.name ?? '',
+        routineDesc: r.routineDesc ?? r.description ?? '',
         startDate: r.startDate ?? '',
         endDate: r.endDate ?? '',
         weeklyFrequency: r.weeklyFrequency ?? 3,
-        isTemplate: r.template ?? r.isTemplate ?? false,
+        isTemplate: r.isTemplate ?? r.template ?? false,
       }))
       .catch(() => setError('No se pudo cargar la rutina.'))
       .finally(() => setLoading(false))
@@ -68,11 +68,11 @@ export default function RoutineFormPage() {
 
       <form onSubmit={handleSubmit} className="card" style={{ marginTop: '1rem' }}>
         <FormField label="Nombre" required>
-          <input className="form-control" name="name" value={form.name} onChange={handleChange} placeholder="Ej: Rutina Full Body" required />
+          <input className="form-control" name="routineName" value={form.routineName} onChange={handleChange} placeholder="Ej: Rutina Full Body" required />
         </FormField>
 
         <FormField label="Descripción">
-          <textarea className="form-control" name="description" value={form.description} onChange={handleChange} placeholder="Describe tu rutina..." />
+          <textarea className="form-control" name="routineDesc" value={form.routineDesc} onChange={handleChange} placeholder="Describe tu rutina..." />
         </FormField>
 
         <div className="form-row">

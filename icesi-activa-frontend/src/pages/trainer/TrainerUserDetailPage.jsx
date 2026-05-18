@@ -19,7 +19,7 @@ export default function TrainerUserDetailPage() {
   const { data: user, loading: ul, error: ue } = useFetch(() => usersApi.getUserById(id), [id])
   const { data: stats, loading: sl } = useFetch(() => progressApi.getUserStats(id), [id])
   const { data: routines, loading: rl } = useFetch(() => routineApi.getUserRoutines(id), [id])
-  const { data: recs, loading: rcl, refetch: refetchRecs } = useFetch(() => recsApi.getUserRecommendations(id), [id])
+  const { data: recs, loading: rcl } = useFetch(() => recsApi.getUserRecommendations(id), [id])
 
   if (ul || sl || rl || rcl) return <div className="page"><Spinner /></div>
   if (ue) return <div className="page"><Alert type="error">No se pudo cargar el perfil del usuario.</Alert></div>

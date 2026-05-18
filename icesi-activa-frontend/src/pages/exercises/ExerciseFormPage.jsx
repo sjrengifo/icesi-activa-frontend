@@ -12,7 +12,7 @@ export default function ExerciseFormPage() {
   const navigate = useNavigate()
 
   const [form, setForm] = useState({
-    name: '', type: 'STRENGTH', description: '', duration: '', difficulty: 'MEDIUM', videoUrl: '', imageUrl: '',
+    exerciseName: '', exerciseType: 'STRENGTH', exerciseDesc: '', estimatedDuration: '', difficultyLevel: 'MEDIUM', videoUrl: '', imageUrl: '',
   })
   const [loading, setLoading] = useState(isEdit)
   const [saving, setSaving] = useState(false)
@@ -22,11 +22,11 @@ export default function ExerciseFormPage() {
     if (!isEdit) return
     exerciseApi.getExerciseById(id)
       .then((ex) => setForm({
-        name: ex.name ?? ex.exerciseName ?? '',
-        type: ex.type ?? ex.exerciseType ?? 'STRENGTH',
-        description: ex.description ?? ex.exerciseDesc ?? '',
-        duration: ex.duration ?? ex.estimatedDuration ?? '',
-        difficulty: ex.difficulty ?? ex.difficultyLevel ?? 'MEDIUM',
+        exerciseName: ex.exerciseName ?? ex.name ?? '',
+        exerciseType: ex.exerciseType ?? ex.type ?? 'STRENGTH',
+        exerciseDesc: ex.exerciseDesc ?? ex.description ?? '',
+        estimatedDuration: ex.estimatedDuration ?? ex.duration ?? '',
+        difficultyLevel: ex.difficultyLevel ?? ex.difficulty ?? 'MEDIUM',
         videoUrl: ex.videoUrl ?? '',
         imageUrl: ex.imageUrl ?? '',
       }))
@@ -41,7 +41,7 @@ export default function ExerciseFormPage() {
     setError('')
     setSaving(true)
     try {
-      const payload = { ...form, duration: form.duration ? Number(form.duration) : null }
+      const payload = { ...form, estimatedDuration: form.estimatedDuration ? Number(form.estimatedDuration) : null }
       if (isEdit) {
         await exerciseApi.updateExercise(id, payload)
       } else {
@@ -66,19 +66,19 @@ export default function ExerciseFormPage() {
 
       <form onSubmit={handleSubmit} className="card" style={{ marginTop: '1rem' }}>
         <FormField label="Nombre" required>
-          <input className="form-control" name="name" value={form.name} onChange={handleChange} placeholder="Ej: Sentadilla" required />
+          <input className="form-control" name="exerciseName" value={form.exerciseName} onChange={handleChange} placeholder="Ej: Sentadilla" required />
         </FormField>
 
         <div className="form-row">
           <FormField label="Tipo" required>
-            <select className="form-control" name="type" value={form.type} onChange={handleChange}>
+            <select className="form-control" name="exerciseType" value={form.exerciseType} onChange={handleChange}>
               <option value="STRENGTH">Fuerza</option>
               <option value="CARDIO">Cardio</option>
               <option value="MOBILITY">Movilidad</option>
             </select>
           </FormField>
           <FormField label="Dificultad" required>
-            <select className="form-control" name="difficulty" value={form.difficulty} onChange={handleChange}>
+            <select className="form-control" name="difficultyLevel" value={form.difficultyLevel} onChange={handleChange}>
               <option value="LOW">Fácil</option>
               <option value="MEDIUM">Medio</option>
               <option value="HIGH">Difícil</option>
@@ -87,11 +87,11 @@ export default function ExerciseFormPage() {
         </div>
 
         <FormField label="Descripción" required>
-          <textarea className="form-control" name="description" value={form.description} onChange={handleChange} placeholder="Describe el ejercicio..." required />
+          <textarea className="form-control" name="exerciseDesc" value={form.exerciseDesc} onChange={handleChange} placeholder="Describe el ejercicio..." required />
         </FormField>
 
         <FormField label="Duración estimada (minutos)">
-          <input className="form-control" type="number" name="duration" value={form.duration} onChange={handleChange} placeholder="15" min="1" />
+          <input className="form-control" type="number" name="estimatedDuration" value={form.estimatedDuration} onChange={handleChange} placeholder="15" min="1" />
         </FormField>
 
         <FormField label="URL Video demostrativo">

@@ -10,8 +10,11 @@ export function useFetch(fetchFn, deps = []) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [refreshKey, setRefreshKey] = useState(0)
 
-  const load = useCallback(() => {
+  const refetch = useCallback(() => setRefreshKey((k) => k + 1), [])
+
+  useEffect(() => {
     setLoading(true)
     setError(null)
     fetchFn()
@@ -19,11 +22,7 @@ export function useFetch(fetchFn, deps = []) {
       .catch(setError)
       .finally(() => setLoading(false))
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps)
+  }, [...deps, refreshKey])
 
-  useEffect(() => {
-    load()
-  }, [load])
-
-  return { data, loading, error, refetch: load, setData }
+  return { data, loading, error, refetch, setData }
 }

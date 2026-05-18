@@ -10,7 +10,7 @@ import { RoutineCard } from './RoutineCard'
 
 export default function RoutineListPage({ showTemplates }) {
   const { data: myRoutines, loading: l1, error: e1, refetch: r1 } = useFetch(routineApi.getMyRoutines)
-  const { data: templates, loading: l2, error: e2, refetch: r2 } = useFetch(routineApi.getTemplates)
+  const { data: templates, loading: l2, error: e2 } = useFetch(routineApi.getTemplates)
 
   const [deleteId, setDeleteId] = useState(null)
   const [deleting, setDeleting] = useState(false)

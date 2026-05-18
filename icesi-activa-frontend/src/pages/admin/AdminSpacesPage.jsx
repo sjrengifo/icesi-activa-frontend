@@ -9,7 +9,7 @@ import { FormField } from '../../components/forms/FormField'
 import { Button } from '../../components/ui/Button'
 import { Badge } from '../../components/ui/Badge'
 
-const EMPTY_FORM = { name: '', type: 'GYM', location: '', capacity: '', equipment: '', openingTime: '', closingTime: '', requiresBooking: false }
+const EMPTY_FORM = { spaceName: '', spaceType: 'GYM', spaceLocation: '', capacityNum: '', equipmentDesc: '', openingTime: '', closingTime: '', requiresBooking: false }
 
 export default function AdminSpacesPage() {
   const { data: spaces, loading, error, refetch } = useFetch(spacesApi.getSpaces)
@@ -21,7 +21,16 @@ export default function AdminSpacesPage() {
 
   const openNew = () => { setForm(EMPTY_FORM); setEditingSpace(null); setShowModal(true) }
   const openEdit = (s) => {
-    setForm({ name: s.name ?? s.spaceName, type: s.type ?? s.spaceType, location: s.location ?? s.spaceLocation, capacity: s.capacity ?? s.capacityNum ?? '', equipment: s.equipment ?? s.equipmentDesc ?? '', openingTime: s.openingTime ?? '', closingTime: s.closingTime ?? '', requiresBooking: s.requiresBooking ?? false })
+    setForm({
+      spaceName: s.spaceName ?? s.name ?? '',
+      spaceType: s.spaceType ?? s.type ?? 'GYM',
+      spaceLocation: s.spaceLocation ?? s.location ?? '',
+      capacityNum: s.capacityNum ?? s.capacity ?? '',
+      equipmentDesc: s.equipmentDesc ?? s.equipment ?? '',
+      openingTime: s.openingTime ?? '',
+      closingTime: s.closingTime ?? '',
+      requiresBooking: s.requiresBooking ?? false,
+    })
     setEditingSpace(s)
     setShowModal(true)
   }
@@ -31,7 +40,7 @@ export default function AdminSpacesPage() {
     e.preventDefault()
     setSaving(true)
     try {
-      const payload = { ...form, capacity: form.capacity ? Number(form.capacity) : null }
+      const payload = { ...form, capacityNum: form.capacityNum ? Number(form.capacityNum) : null }
       if (editingSpace) {
         await spacesApi.updateSpace(editingSpace.id, payload)
       } else {
@@ -75,12 +84,12 @@ export default function AdminSpacesPage() {
             <tbody>
               {(spaces ?? []).map((s) => (
                 <tr key={s.id}>
-                  <td style={{ fontWeight: 500 }}>{s.name ?? s.spaceName}</td>
-                  <td><Badge color="blue">{s.type ?? s.spaceType}</Badge></td>
-                  <td className="text-muted text-sm">{s.location ?? s.spaceLocation}</td>
-                  <td>{s.capacity ?? s.capacityNum ?? '—'}</td>
+                  <td style={{ fontWeight: 500 }}>{s.spaceName ?? s.name}</td>
+                  <td><Badge color="blue">{s.spaceType ?? s.type}</Badge></td>
+                  <td className="text-muted text-sm">{s.spaceLocation ?? s.location}</td>
+                  <td>{s.capacityNum ?? s.capacity ?? '—'}</td>
                   <td className="text-sm text-muted">{s.openingTime && s.closingTime ? `${s.openingTime} – ${s.closingTime}` : '—'}</td>
-                  <td><Badge color={(s.active ?? s.isActive) ? 'green' : 'red'}>{(s.active ?? s.isActive) ? 'Activo' : 'Inactivo'}</Badge></td>
+                  <td><Badge color={(s.isActive ?? s.active) ? 'green' : 'red'}>{(s.isActive ?? s.active) ? 'Activo' : 'Inactivo'}</Badge></td>
                   <td>
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
                       <button className="btn btn-sm btn-purple" onClick={() => openEdit(s)}>Editar</button>
@@ -98,16 +107,16 @@ export default function AdminSpacesPage() {
 
       <Modal open={showModal} onClose={() => setShowModal(false)} title={editingSpace ? 'Editar Espacio' : 'Nuevo Espacio'}>
         <form onSubmit={handleSave} style={{ marginTop: '0.5rem' }}>
-          <FormField label="Nombre" required><input className="form-control" name="name" value={form.name} onChange={handleChange} required /></FormField>
+          <FormField label="Nombre" required><input className="form-control" name="spaceName" value={form.spaceName} onChange={handleChange} required /></FormField>
           <div className="form-row">
             <FormField label="Tipo">
-              <select className="form-control" name="type" value={form.type} onChange={handleChange}>
+              <select className="form-control" name="spaceType" value={form.spaceType} onChange={handleChange}>
                 {['GYM','POOL','COURT','FIELD','STUDIO','OTHER'].map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
             </FormField>
-            <FormField label="Capacidad"><input className="form-control" type="number" name="capacity" value={form.capacity} onChange={handleChange} min="1" /></FormField>
+            <FormField label="Capacidad"><input className="form-control" type="number" name="capacityNum" value={form.capacityNum} onChange={handleChange} min="1" /></FormField>
           </div>
-          <FormField label="Ubicación"><input className="form-control" name="location" value={form.location} onChange={handleChange} /></FormField>
+          <FormField label="Ubicación"><input className="form-control" name="spaceLocation" value={form.spaceLocation} onChange={handleChange} /></FormField>
           <div className="form-row">
             <FormField label="Apertura"><input className="form-control" type="time" name="openingTime" value={form.openingTime} onChange={handleChange} /></FormField>
             <FormField label="Cierre"><input className="form-control" type="time" name="closingTime" value={form.closingTime} onChange={handleChange} /></FormField>
