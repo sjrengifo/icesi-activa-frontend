@@ -1,3 +1,5 @@
+import PropTypes from 'prop-types'
+
 /**
  * Card component with optional hover glow.
  * @param {string} className - Extra CSS classes
@@ -14,4 +16,11 @@ export function Card({ className = '', onClick, large, children }) {
       {children}
     </div>
   )
+}
+
+Card.propTypes = {
+  className: PropTypes.string,
+  onClick: PropTypes.func,
+  large: PropTypes.bool,
+  children: PropTypes.node.isRequired,
 }

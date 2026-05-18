@@ -15,6 +15,9 @@ export default defineConfig([
       reactRefresh.configs.vite,
     ],
     plugins: { react },
+    settings: {
+      react: { version: '19.0' },
+    },
     languageOptions: {
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },

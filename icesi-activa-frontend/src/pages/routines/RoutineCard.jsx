@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types'
 import { Link } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 
@@ -51,4 +52,11 @@ export function RoutineCard({ routine, canManage, onDelete, onAdopt }) {
       </div>
     </div>
   )
+}
+
+RoutineCard.propTypes = {
+  routine: PropTypes.object.isRequired,
+  canManage: PropTypes.bool,
+  onDelete: PropTypes.func,
+  onAdopt: PropTypes.func,
 }

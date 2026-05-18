@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types'
 import { useFetch } from '../../hooks/useFetch'
 import * as progressApi from '../../api/progress'
 import { Spinner } from '../../components/ui/Spinner'
@@ -122,6 +123,9 @@ function EffortChart({ progress }) {
     </div>
   )
 }
+
+WeeklyChart.propTypes = { weeklyData: PropTypes.object }
+EffortChart.propTypes = { progress: PropTypes.array }
 
 export default function ProgressPage() {
   const { data: stats, loading: sl, error: se } = useFetch(progressApi.getMyStats)

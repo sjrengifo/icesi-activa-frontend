@@ -1,3 +1,5 @@
+import PropTypes from 'prop-types'
+
 /**
  * Tab-style filter row.
  * @param {{ label: string, value: string }[]} options
@@ -31,4 +33,10 @@ export function FilterTabs({ options, active, onChange }) {
       ))}
     </div>
   )
+}
+
+FilterTabs.propTypes = {
+  options: PropTypes.arrayOf(PropTypes.shape({ label: PropTypes.string, value: PropTypes.string })).isRequired,
+  active: PropTypes.string,
+  onChange: PropTypes.func.isRequired,
 }

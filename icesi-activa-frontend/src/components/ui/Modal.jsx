@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import PropTypes from 'prop-types'
 
 /**
  * Modal overlay component.
@@ -28,4 +29,11 @@ export function Modal({ open, onClose, title, children }) {
       </div>
     </div>
   )
+}
+
+Modal.propTypes = {
+  open: PropTypes.bool.isRequired,
+  onClose: PropTypes.func.isRequired,
+  title: PropTypes.string,
+  children: PropTypes.node,
 }

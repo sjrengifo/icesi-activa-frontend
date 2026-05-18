@@ -1,3 +1,5 @@
+import PropTypes from 'prop-types'
+
 /**
  * Toggle switch.
  * @param {string} label
@@ -35,4 +37,11 @@ export function Toggle({ label, checked, onChange, disabled }) {
       {label && <span className="text-sm">{label}</span>}
     </label>
   )
+}
+
+Toggle.propTypes = {
+  label: PropTypes.string,
+  checked: PropTypes.bool.isRequired,
+  onChange: PropTypes.func.isRequired,
+  disabled: PropTypes.bool,
 }

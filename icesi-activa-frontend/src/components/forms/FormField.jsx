@@ -1,3 +1,5 @@
+import PropTypes from 'prop-types'
+
 /**
  * Form field wrapper with label and error.
  * @param {string} label
@@ -17,4 +19,11 @@ export function FormField({ label, error, required, children }) {
       {error && <span className="form-error">{error}</span>}
     </div>
   )
+}
+
+FormField.propTypes = {
+  label: PropTypes.string,
+  error: PropTypes.string,
+  required: PropTypes.bool,
+  children: PropTypes.node.isRequired,
 }

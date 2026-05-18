@@ -1,3 +1,5 @@
+import PropTypes from 'prop-types'
+
 /**
  * Stat card for dashboards.
  * @param {string} label
@@ -21,4 +23,11 @@ export function StatCard({ label, value, color = 'green', icon }) {
       <div className="stat-card-label">{label}</div>
     </div>
   )
+}
+
+StatCard.propTypes = {
+  label: PropTypes.string.isRequired,
+  value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  color: PropTypes.string,
+  icon: PropTypes.string,
 }

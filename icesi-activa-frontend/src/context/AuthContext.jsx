@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types'
 import { createContext, useContext, useState } from 'react'
 import * as authApi from '../api/auth'
 
@@ -40,6 +41,10 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   )
+}
+
+AuthProvider.propTypes = {
+  children: PropTypes.node.isRequired,
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

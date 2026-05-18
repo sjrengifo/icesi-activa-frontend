@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types'
 import { Link } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 
@@ -83,4 +84,12 @@ export function EventCard({ event, isRegistered, canManage, onRegister, onCancel
       </div>
     </div>
   )
+}
+
+EventCard.propTypes = {
+  event: PropTypes.object.isRequired,
+  isRegistered: PropTypes.bool,
+  canManage: PropTypes.bool,
+  onRegister: PropTypes.func,
+  onCancel: PropTypes.func,
 }
