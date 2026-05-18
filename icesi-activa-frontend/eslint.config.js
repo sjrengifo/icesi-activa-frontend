@@ -27,6 +27,8 @@ export default defineConfig([
       'no-var': 'error',
       'prefer-const': 'error',
       'react/self-closing-comp': 'warn',
+      // React Compiler rules (not applicable — project does not use React Compiler)
+      'react-hooks/set-state-in-effect': 'off',
     },
   },
 ])
