@@ -14,7 +14,8 @@ export default function AdminRoleDetailPage() {
   const { data: allPerms } = useFetch(permsApi.getPermissions)
   const [toggling, setToggling] = useState(null)
 
-  const assignedPermIds = new Set((role?.permissions ?? []).map((p) => p.id))
+  // roles returns permissions as string names: ["CREATE_ROUTINE", ...]
+  const assignedPermNames = new Set((role?.permissions ?? []).map((p) => p.permissionName ?? p.name ?? p))
 
   const handleToggle = async (permId, assigned) => {
     setToggling(permId)
@@ -46,7 +47,8 @@ export default function AdminRoleDetailPage() {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '1rem' }}>
         {(allPerms ?? []).map((perm) => {
-          const assigned = assignedPermIds.has(perm.id)
+          const permName = perm.permissionName ?? perm.name
+          const assigned = assignedPermNames.has(permName)
           return (
             <div key={perm.id} style={{
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -55,8 +57,8 @@ export default function AdminRoleDetailPage() {
               borderRadius: 'var(--radius)',
             }}>
               <div>
-                <div style={{ fontWeight: 500, fontSize: '0.9rem' }}>{perm.name}</div>
-                <div className="text-xs text-muted">{perm.resource} → {perm.action}</div>
+                <div style={{ fontWeight: 500, fontSize: '0.9rem' }}>{permName}</div>
+                <div className="text-xs text-muted">{perm.resourceName ?? perm.resource} → {perm.actionName ?? perm.action}</div>
               </div>
               <Button
                 variant={assigned ? 'danger' : 'secondary'}

@@ -31,14 +31,20 @@ export default function AdminPermissionsPage() {
               </tr>
             </thead>
             <tbody>
-              {(permissions ?? []).map((p) => (
-                <tr key={p.id}>
-                  <td style={{ fontWeight: 500 }}>{p.name}</td>
-                  <td><Badge color={RESOURCE_COLOR[p.resource] ?? 'gray'}>{p.resource}</Badge></td>
-                  <td><Badge color="gray">{p.action}</Badge></td>
-                  <td className="text-muted text-sm">{p.description ?? '—'}</td>
-                </tr>
-              ))}
+              {(permissions ?? []).map((p) => {
+                const name = p.permissionName ?? p.name
+                const resource = p.resourceName ?? p.resource
+                const action = p.actionName ?? p.action
+                const description = p.descriptionText ?? p.description
+                return (
+                  <tr key={p.id}>
+                    <td style={{ fontWeight: 500 }}>{name}</td>
+                    <td><Badge color={RESOURCE_COLOR[resource] ?? 'gray'}>{resource}</Badge></td>
+                    <td><Badge color="gray">{action}</Badge></td>
+                    <td className="text-muted text-sm">{description ?? '—'}</td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
