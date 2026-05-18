@@ -9,14 +9,16 @@ import { FormField } from '../../components/forms/FormField'
 import { Button } from '../../components/ui/Button'
 import { Badge } from '../../components/ui/Badge'
 
-const TYPE_LABEL = { WEEKLY: 'Semanal', MONTHLY: 'Mensual', PROGRESS: 'Progreso' }
+const TYPE_LABEL = { WEEKLY: 'Semanal', MONTHLY: 'Mensual', PROGRESS: 'Progreso', EXERCISE: 'Ejercicio' }
 
 export default function ReportsPage() {
   const { data: reports, loading, error, refetch } = useFetch(reportsApi.getMyReports)
   const [showModal, setShowModal] = useState(false)
-  const [form, setForm] = useState({ type: 'WEEKLY', startDate: '', endDate: '', title: '' })
+  const [form, setForm] = useState({ reportType: 'WEEKLY', startDate: '', endDate: '' })
   const [generating, setGenerating] = useState(false)
   const [genError, setGenError] = useState('')
+  const [downloading, setDownloading] = useState(null)
+  const [downloadError, setDownloadError] = useState('')
 
   const handleChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }))
 
@@ -25,13 +27,30 @@ export default function ReportsPage() {
     setGenError('')
     setGenerating(true)
     try {
-      await reportsApi.generateReport({ ...form, format: 'PDF', includeCharts: true })
+      await reportsApi.generateReport({
+        reportType: form.reportType,
+        startDate: form.startDate,
+        endDate: form.endDate,
+        includeCharts: true,
+      })
       setShowModal(false)
       refetch()
     } catch (err) {
       setGenError(err?.response?.data?.message ?? 'Error al generar el reporte.')
     } finally {
       setGenerating(false)
+    }
+  }
+
+  const handleDownload = async (report) => {
+    setDownloadError('')
+    setDownloading(report.id)
+    try {
+      await reportsApi.downloadReport(report.id, report.reportTitle ?? 'reporte')
+    } catch {
+      setDownloadError('No se pudo descargar el reporte. Intenta nuevamente.')
+    } finally {
+      setDownloading(null)
     }
   }
 
@@ -45,7 +64,9 @@ export default function ReportsPage() {
         <Button onClick={() => setShowModal(true)}>+ Generar Reporte</Button>
       </div>
 
-      {reports?.length === 0 ? (
+      {downloadError && <Alert type="error" onClose={() => setDownloadError('')}>{downloadError}</Alert>}
+
+      {(reports ?? []).length === 0 ? (
         <EmptyState icon="📄" message="No tienes reportes generados." action={
           <button className="btn btn-primary" onClick={() => setShowModal(true)}>Generar mi primer reporte</button>
         } />
@@ -64,19 +85,23 @@ export default function ReportsPage() {
             <tbody>
               {(reports ?? []).map((r) => (
                 <tr key={r.id}>
-                  <td style={{ fontWeight: 500 }}>{r.title ?? r.reportTitle}</td>
-                  <td><Badge color="blue">{TYPE_LABEL[r.type ?? r.reportType] ?? r.type ?? r.reportType}</Badge></td>
+                  <td style={{ fontWeight: 500 }}>{r.reportTitle ?? '—'}</td>
+                  <td><Badge color="blue">{TYPE_LABEL[r.reportType] ?? r.reportType ?? '—'}</Badge></td>
                   <td className="text-muted text-sm">
                     {r.startDate ? new Date(r.startDate).toLocaleDateString('es-CO') : '—'} →{' '}
                     {r.endDate ? new Date(r.endDate).toLocaleDateString('es-CO') : '—'}
                   </td>
                   <td className="text-muted text-sm">
-                    {r.generationDate ? new Date(r.generationDate).toLocaleDateString('es-CO') : '—'}
+                    {r.generationDate ? new Date(r.generationDate).toLocaleString('es-CO') : '—'}
                   </td>
                   <td>
-                    {r.fileUrl ? (
-                      <a href={r.fileUrl} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-info">⬇ PDF</a>
-                    ) : <span className="text-muted text-xs">No disponible</span>}
+                    <button
+                      className="btn btn-sm btn-info"
+                      onClick={() => handleDownload(r)}
+                      disabled={downloading === r.id}
+                    >
+                      {downloading === r.id ? '...' : '⬇ Descargar'}
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -88,14 +113,12 @@ export default function ReportsPage() {
       <Modal open={showModal} onClose={() => setShowModal(false)} title="Generar Reporte">
         {genError && <Alert type="error">{genError}</Alert>}
         <form onSubmit={handleGenerate} style={{ marginTop: '1rem' }}>
-          <FormField label="Título">
-            <input className="form-control" name="title" value={form.title} onChange={handleChange} placeholder="Mi reporte de progreso" />
-          </FormField>
           <FormField label="Tipo" required>
-            <select className="form-control" name="type" value={form.type} onChange={handleChange}>
+            <select className="form-control" name="reportType" value={form.reportType} onChange={handleChange}>
               <option value="WEEKLY">Semanal</option>
               <option value="MONTHLY">Mensual</option>
               <option value="PROGRESS">Progreso general</option>
+              <option value="EXERCISE">Por ejercicio</option>
             </select>
           </FormField>
           <div className="form-row">
