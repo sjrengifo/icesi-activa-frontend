@@ -1,3 +1,5 @@
+import PropTypes from 'prop-types'
+
 /**
  * Button component.
  * @param {'primary'|'secondary'|'danger'|'info'|'orange'|'purple'|'ghost'} variant
@@ -39,4 +41,16 @@ export function Button({
       {children}
     </button>
   )
+}
+
+Button.propTypes = {
+  variant: PropTypes.string,
+  size: PropTypes.string,
+  fullWidth: PropTypes.bool,
+  disabled: PropTypes.bool,
+  loading: PropTypes.bool,
+  type: PropTypes.oneOf(['button', 'submit', 'reset']),
+  onClick: PropTypes.func,
+  children: PropTypes.node,
+  className: PropTypes.string,
 }

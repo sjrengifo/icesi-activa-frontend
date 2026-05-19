@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useFetch } from '../../hooks/useFetch'
@@ -103,4 +104,8 @@ export default function RoutineListPage({ showTemplates }) {
       </Modal>
     </div>
   )
+}
+
+RoutineListPage.propTypes = {
+  showTemplates: PropTypes.bool,
 }

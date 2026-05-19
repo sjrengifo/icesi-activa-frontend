@@ -1,3 +1,5 @@
+import PropTypes from 'prop-types'
+
 /**
  * Avatar component.
  * @param {string} name - Full name (used for initials)
@@ -22,4 +24,10 @@ export function Avatar({ name = '', size = 'md', imageUrl }) {
       )}
     </div>
   )
+}
+
+Avatar.propTypes = {
+  name: PropTypes.string,
+  size: PropTypes.oneOf(['sm', 'md', 'lg']),
+  imageUrl: PropTypes.string,
 }

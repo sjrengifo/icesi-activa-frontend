@@ -1,4 +1,4 @@
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useFetch } from '../../hooks/useFetch'
 import * as usersApi from '../../api/users'
 import * as progressApi from '../../api/progress'
@@ -10,7 +10,6 @@ import { Avatar } from '../../components/ui/Avatar'
 import { StatCard } from '../../components/ui/StatCard'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Badge } from '../../components/ui/Badge'
-import { Link } from 'react-router-dom'
 
 export default function TrainerUserDetailPage() {
   const { id } = useParams()

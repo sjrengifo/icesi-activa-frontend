@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types'
 import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
@@ -21,4 +22,8 @@ export function ProtectedRoute({ allowedRoles = [] }) {
   }
 
   return <Outlet />
+}
+
+ProtectedRoute.propTypes = {
+  allowedRoles: PropTypes.arrayOf(PropTypes.string),
 }

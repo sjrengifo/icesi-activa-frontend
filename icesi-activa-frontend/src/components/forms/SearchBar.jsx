@@ -1,3 +1,5 @@
+import PropTypes from 'prop-types'
+
 /**
  * Search input with magnifier icon.
  * @param {string} value
@@ -26,4 +28,10 @@ export function SearchBar({ value, onChange, placeholder = 'Buscar...' }) {
       />
     </div>
   )
+}
+
+SearchBar.propTypes = {
+  value: PropTypes.string.isRequired,
+  onChange: PropTypes.func.isRequired,
+  placeholder: PropTypes.string,
 }

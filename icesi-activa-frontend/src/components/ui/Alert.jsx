@@ -1,3 +1,5 @@
+import PropTypes from 'prop-types'
+
 /**
  * Alert component.
  * @param {'success'|'error'|'warn'|'info'} type
@@ -25,4 +27,10 @@ export function Alert({ type = 'info', onClose, children }) {
       )}
     </div>
   )
+}
+
+Alert.propTypes = {
+  type: PropTypes.oneOf(['success', 'error', 'warn', 'info']),
+  onClose: PropTypes.func,
+  children: PropTypes.node.isRequired,
 }

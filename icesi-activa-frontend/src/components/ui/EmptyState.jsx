@@ -1,3 +1,5 @@
+import PropTypes from 'prop-types'
+
 /**
  * Empty state placeholder.
  * @param {string} icon - Emoji or icon character
@@ -12,4 +14,10 @@ export function EmptyState({ icon = '📭', message = 'No hay datos disponibles'
       {action}
     </div>
   )
+}
+
+EmptyState.propTypes = {
+  icon: PropTypes.string,
+  message: PropTypes.string,
+  action: PropTypes.node,
 }

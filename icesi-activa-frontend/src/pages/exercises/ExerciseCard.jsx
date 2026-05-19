@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types'
 import { Link } from 'react-router-dom'
 import { Badge } from '../../components/ui/Badge'
 
@@ -47,4 +48,10 @@ export function ExerciseCard({ exercise, canManage, onDelete }) {
       </div>
     </div>
   )
+}
+
+ExerciseCard.propTypes = {
+  exercise: PropTypes.object.isRequired,
+  canManage: PropTypes.bool,
+  onDelete: PropTypes.func,
 }

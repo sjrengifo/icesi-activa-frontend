@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types'
 import { useState } from 'react'
 import { useFetch } from '../../hooks/useFetch'
 import * as exerciseApi from '../../api/exercises'
@@ -102,4 +103,10 @@ export function AddExerciseModal({ open, onClose, onAdd }) {
       )}
     </Modal>
   )
+}
+
+AddExerciseModal.propTypes = {
+  open: PropTypes.bool.isRequired,
+  onClose: PropTypes.func.isRequired,
+  onAdd: PropTypes.func.isRequired,
 }
