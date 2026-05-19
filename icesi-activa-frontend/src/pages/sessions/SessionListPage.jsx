@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useFetch } from '../../hooks/useFetch'
 import * as sessionApi from '../../api/sessions'
+import { timeAgo } from '../../utils/formatDate'
 import { Spinner } from '../../components/ui/Spinner'
 import { Alert } from '../../components/ui/Alert'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -46,7 +47,7 @@ export default function SessionListPage() {
             <tbody>
               {(sessions ?? []).map((s) => (
                 <tr key={s.id}>
-                  <td>{s.sessionDate ? new Date(s.sessionDate).toLocaleDateString('es-CO') : '—'}</td>
+                  <td>{s.sessionDate ? `${new Date(s.sessionDate).toLocaleDateString('es-CO')} · ${timeAgo(s.sessionDate)}` : '—'}</td>
                   <td>{s.routineId ? `Rutina #${s.routineId}` : 'Sin rutina'}</td>
                   <td className="text-muted text-sm">{s.startTime ? new Date(s.startTime).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) : '—'}</td>
                   <td className="text-muted text-sm">{s.endTime ? new Date(s.endTime).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) : 'En curso'}</td>

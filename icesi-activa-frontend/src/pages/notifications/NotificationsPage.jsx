@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useFetch } from '../../hooks/useFetch'
 import * as notifApi from '../../api/notifications'
+import { timeAgo } from '../../utils/formatDate'
 import { Spinner } from '../../components/ui/Spinner'
 import { Alert } from '../../components/ui/Alert'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -91,7 +92,7 @@ export default function NotificationsPage() {
                   </div>
                   <p className="text-muted text-sm" style={{ marginTop: '0.25rem' }}>{n.content ?? n.notificationContent}</p>
                   <p className="text-xs text-muted" style={{ marginTop: '0.4rem' }}>
-                    {n.sendDate ? new Date(n.sendDate).toLocaleString('es-CO') : ''}
+                    {timeAgo(n.sendDate)}
                   </p>
                 </div>
               </div>

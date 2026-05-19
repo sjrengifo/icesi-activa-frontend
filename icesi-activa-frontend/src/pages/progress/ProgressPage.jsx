@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types'
+import { useState, useCallback } from 'react'
 import { useFetch } from '../../hooks/useFetch'
 import * as progressApi from '../../api/progress'
 import { Spinner } from '../../components/ui/Spinner'
@@ -128,9 +129,20 @@ WeeklyChart.propTypes = { weeklyData: PropTypes.object }
 EffortChart.propTypes = { progress: PropTypes.array }
 
 export default function ProgressPage() {
+  const [dateRange, setDateRange] = useState({ from: '', to: '' })
+
+  const progressFn = useCallback(() => {
+    if (dateRange.from && dateRange.to) {
+      return progressApi.getMyRange(dateRange.from, dateRange.to)
+    }
+    return progressApi.getMyProgress()
+  }, [dateRange.from, dateRange.to])
+
   const { data: stats, loading: sl, error: se } = useFetch(progressApi.getMyStats)
   const { data: weekly, loading: wl } = useFetch(progressApi.getMyWeekly)
-  const { data: progress, loading: pl, error: pe } = useFetch(progressApi.getMyProgress)
+  const { data: progress, loading: pl, error: pe } = useFetch(progressFn, [progressFn])
+
+  const isFiltered = !!(dateRange.from && dateRange.to)
 
   if (sl || wl || pl) return <div className="page"><Spinner /></div>
   if (se || pe) return <div className="page"><Alert type="error">Error al cargar el progreso.</Alert></div>
@@ -155,7 +167,21 @@ export default function ProgressPage() {
         <EffortChart progress={progress} />
       </div>
 
-      <div className="section-title">Registro reciente</div>
+      <div className="section-title" style={{ marginBottom: '0.75rem' }}>Registro reciente</div>
+
+      {/* Date range filter */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1rem', padding: '0.875rem 1rem', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius)' }}>
+        <label className="form-label" style={{ margin: 0 }}>Desde</label>
+        <input type="date" className="form-control" style={{ width: 'auto' }} value={dateRange.from} onChange={(e) => setDateRange((r) => ({ ...r, from: e.target.value }))} />
+        <label className="form-label" style={{ margin: 0 }}>Hasta</label>
+        <input type="date" className="form-control" style={{ width: 'auto' }} value={dateRange.to} onChange={(e) => setDateRange((r) => ({ ...r, to: e.target.value }))} />
+        {isFiltered && (
+          <button className="btn btn-sm btn-ghost" onClick={() => setDateRange({ from: '', to: '' })}>Limpiar filtro ✕</button>
+        )}
+        {isFiltered && (
+          <span className="text-xs text-muted">Mostrando del {dateRange.from} al {dateRange.to}</span>
+        )}
+      </div>
 
       {!progress || progress.length === 0 ? (
         <EmptyState icon="📈" message="No tienes registros de progreso aún." />

@@ -2,6 +2,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useFetch } from '../../hooks/useFetch'
 import * as sessionApi from '../../api/sessions'
 import * as progressApi from '../../api/progress'
+import * as exercisesApi from '../../api/exercises'
 import { Spinner } from '../../components/ui/Spinner'
 import { Alert } from '../../components/ui/Alert'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -11,6 +12,13 @@ export default function SessionDetailPage() {
   const navigate = useNavigate()
   const { data: session, loading: sl, error: se } = useFetch(() => sessionApi.getSessionById(id), [id])
   const { data: progress, loading: pl } = useFetch(() => progressApi.getSessionProgress(id), [id])
+  const { data: exercises } = useFetch(exercisesApi.getAllExercises)
+
+  // Build id→name map for exercises
+  const exerciseMap = (exercises ?? []).reduce((acc, ex) => {
+    acc[ex.id] = ex.name
+    return acc
+  }, {})
 
   if (sl || pl) return <div className="page"><Spinner /></div>
   if (se) return <div className="page"><Alert type="error">No se pudo cargar la sesión.</Alert></div>
@@ -70,7 +78,7 @@ export default function SessionDetailPage() {
             <tbody>
               {(progress ?? []).map((p) => (
                 <tr key={p.id}>
-                  <td>Ejercicio #{p.exerciseId}</td>
+                  <td>{p.exerciseName ?? exerciseMap[p.exerciseId] ?? `Ejercicio #${p.exerciseId}`}</td>
                   <td>{p.sets ?? p.completedSets ?? '—'}</td>
                   <td>{p.reps ?? p.completedReps ?? '—'}</td>
                   <td>{(p.weight ?? p.weightUsed) ? `${p.weight ?? p.weightUsed} kg` : '—'}</td>

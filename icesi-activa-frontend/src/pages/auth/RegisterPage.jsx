@@ -5,6 +5,7 @@ import { register } from '../../api/auth'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { FormField } from '../../components/forms/FormField'
+import { PasswordInput } from '../../components/forms/PasswordInput'
 
 const ROLES = [
   { value: 'STUDENT', label: 'Estudiante' },
@@ -66,10 +67,10 @@ export default function RegisterPage() {
 
             <div className="form-row">
               <FormField label="Contraseña" required>
-                <input className="form-control" type="password" name="password" value={form.password} onChange={handleChange} placeholder="••••••••" required minLength={6} />
+                <PasswordInput name="password" value={form.password} onChange={handleChange} placeholder="••••••••" required minLength={6} />
               </FormField>
               <FormField label="Confirmar contraseña" required>
-                <input className="form-control" type="password" name="confirmPassword" value={form.confirmPassword} onChange={handleChange} placeholder="••••••••" required />
+                <PasswordInput name="confirmPassword" value={form.confirmPassword} onChange={handleChange} placeholder="••••••••" required />
               </FormField>
             </div>
 
