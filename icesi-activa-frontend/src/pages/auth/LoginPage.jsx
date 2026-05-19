@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { FormField } from '../../components/forms/FormField'
+import { PasswordInput } from '../../components/forms/PasswordInput'
 
 export default function LoginPage() {
   const { login } = useAuth()
@@ -79,9 +80,7 @@ export default function LoginPage() {
             </FormField>
 
             <FormField label="Contraseña" required>
-              <input
-                className="form-control"
-                type="password"
+              <PasswordInput
                 name="password"
                 value={form.password}
                 onChange={handleChange}

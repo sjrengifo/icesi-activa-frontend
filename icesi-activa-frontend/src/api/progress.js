@@ -5,6 +5,11 @@ export const getMyProgress = async () => {
   return res.data
 }
 
+export const getMyRange = async (from, to) => {
+  const res = await api.get('/progress/my/range', { params: { from, to } })
+  return res.data
+}
+
 export const getMyStats = async () => {
   const res = await api.get('/progress/my/stats')
   return res.data

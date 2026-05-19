@@ -27,6 +27,8 @@ import SessionDetailPage from '../pages/sessions/SessionDetailPage'
 import MessagesPage from '../pages/messages/MessagesPage'
 import NotificationsPage from '../pages/notifications/NotificationsPage'
 import ReportsPage from '../pages/reports/ReportsPage'
+import RecommendationsPage from '../pages/recommendations/RecommendationsPage'
+import SpacesPage from '../pages/spaces/SpacesPage'
 
 import AdminDashboardPage from '../pages/admin/AdminDashboardPage'
 import AdminUsersPage from '../pages/admin/AdminUsersPage'
@@ -96,6 +98,8 @@ const router = createBrowserRouter([
         { path: '/messages', element: <MessagesPage /> },
         { path: '/notifications', element: <NotificationsPage /> },
         { path: '/reports', element: <ReportsPage /> },
+        { path: '/recommendations', element: <RecommendationsPage /> },
+        { path: '/spaces', element: <SpacesPage /> },
 
         { element: <ProtectedRoute allowedRoles={TRAINER_OR_ADMIN} />, children: [
           { path: '/trainer', element: <TrainerDashboardPage /> },
