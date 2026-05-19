@@ -5,6 +5,16 @@ export const getMyRecommendations = async () => {
   return res.data
 }
 
+export const getMyUnreadRecommendations = async () => {
+  const res = await api.get('/recommendations/my/unread')
+  return res.data
+}
+
+export const getMyUnreadCount = async () => {
+  const res = await api.get('/recommendations/my/unread/count')
+  return res.data
+}
+
 export const getUserRecommendations = async (userId) => {
   const res = await api.get(`/recommendations/user/${userId}`)
   return res.data

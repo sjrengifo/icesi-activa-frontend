@@ -5,6 +5,11 @@ export const getAssignments = async () => {
   return res.data
 }
 
+export const getAssignmentById = async (id) => {
+  const res = await api.get(`/assignments/${id}`)
+  return res.data
+}
+
 export const getTrainerAssignments = async (trainerId) => {
   const res = await api.get(`/assignments/trainer/${trainerId}`)
   return res.data
@@ -15,8 +20,18 @@ export const getUserAssignment = async (userId) => {
   return res.data
 }
 
+export const checkAssignment = async (trainerId, userId) => {
+  const res = await api.get('/assignments/check', { params: { trainerId, userId } })
+  return res.data
+}
+
 export const createAssignment = async (data) => {
   const res = await api.post('/assignments', data)
+  return res.data
+}
+
+export const updateAssignment = async (id, data) => {
+  const res = await api.put(`/assignments/${id}`, data)
   return res.data
 }
 

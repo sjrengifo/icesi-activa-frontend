@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types'
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useState, useEffect } from 'react'
 import * as authApi from '../api/auth'
+import { Spinner } from '../components/ui/Spinner'
 
 const AuthContext = createContext(null)
 
@@ -11,6 +12,22 @@ export function AuthProvider({ children }) {
   })
 
   const [token, setToken] = useState(() => localStorage.getItem('token'))
+
+  // true mientras verificamos si el token guardado sigue siendo válido
+  const [initializing, setInitializing] = useState(!!localStorage.getItem('token'))
+
+  // Valida el token guardado al iniciar la app. Si expiró (401), hace logout.
+  useEffect(() => {
+    if (!localStorage.getItem('token')) return
+    authApi.getMe()
+      .catch(() => {
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
+        setToken(null)
+        setUser(null)
+      })
+      .finally(() => setInitializing(false))
+  }, [])
 
   const login = async (email, password) => {
     const data = await authApi.login(email, password)
@@ -35,6 +52,14 @@ export function AuthProvider({ children }) {
 
   const isAdmin = () => hasRole('ROLE_ADMIN')
   const isTrainer = () => hasRole('ROLE_TRAINER') || hasRole('ROLE_ADMIN')
+
+  if (initializing) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', background: 'var(--bg)' }}>
+        <Spinner />
+      </div>
+    )
+  }
 
   return (
     <AuthContext.Provider value={{ user, token, login, logout, hasRole, isAdmin, isTrainer, isAuth: !!token }}>
