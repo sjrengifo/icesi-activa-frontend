@@ -33,3 +33,7 @@ export const broadcast = async (data) => {
   const res = await api.post('/notifications/broadcast', data)
   return res.data
 }
+
+export const deleteNotification = async (id) => {
+  await api.delete(`/notifications/${id}`)
+}

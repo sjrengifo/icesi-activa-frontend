@@ -15,12 +15,14 @@ export function useFetch(fetchFn, deps = []) {
   const refetch = useCallback(() => setRefreshKey((k) => k + 1), [])
 
   useEffect(() => {
+    const controller = new AbortController()
     setLoading(true)
     setError(null)
     fetchFn()
-      .then(setData)
-      .catch(setError)
-      .finally(() => setLoading(false))
+      .then((result) => { if (!controller.signal.aborted) setData(result) })
+      .catch((err) => { if (!controller.signal.aborted) setError(err) })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, refreshKey])
 

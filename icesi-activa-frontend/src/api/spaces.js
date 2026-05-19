@@ -1,7 +1,10 @@
 import api from './axios'
 
-export const getSpaces = async () => {
-  const res = await api.get('/spaces')
+export const getSpaces = async ({ type, openAccess } = {}) => {
+  const params = {}
+  if (type) params.type = type
+  if (openAccess !== undefined) params.openAccess = openAccess
+  const res = await api.get('/spaces', { params })
   return res.data
 }
 

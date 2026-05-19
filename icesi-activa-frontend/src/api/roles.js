@@ -10,6 +10,16 @@ export const getRoleById = async (id) => {
   return res.data
 }
 
+export const getRolePermissions = async (id) => {
+  const res = await api.get(`/roles/${id}/permissions`)
+  return res.data
+}
+
+export const getActiveRoles = async () => {
+  const res = await api.get('/roles/active')
+  return res.data
+}
+
 export const createRole = async (data) => {
   const res = await api.post('/roles', data)
   return res.data

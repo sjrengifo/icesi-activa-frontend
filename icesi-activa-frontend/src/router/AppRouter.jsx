@@ -114,6 +114,9 @@ const router = createBrowserRouter([
           { path: '/admin/spaces', element: <AdminSpacesPage /> },
           { path: '/admin/assignments', element: <AdminAssignmentsPage /> },
         ]},
+
+        // Catch-all: redirige rutas desconocidas dentro de la app al home
+        { path: '*', element: <Navigate to="/home" replace /> },
       ]},
     ],
   },
