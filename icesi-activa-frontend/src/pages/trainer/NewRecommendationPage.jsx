@@ -43,7 +43,7 @@ export default function NewRecommendationPage() {
         recommendationContent: form.recommendationContent,
         validUntilDate: form.validUntilDate || null,
       })
-      navigate(-1)
+      navigate('/trainer/recommendations/mine', { replace: true })
     } catch (err) {
       setError(err?.response?.data?.message ?? 'Error al crear la recomendación.')
     } finally {

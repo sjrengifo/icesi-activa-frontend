@@ -11,11 +11,13 @@ const NAV_ITEMS = [
   { to: '/spaces',          label: 'Espacios',          roles: [] },
   { to: '/progress',        label: 'Progreso',          roles: [] },
   { to: '/sessions',        label: 'Sesiones',          roles: [] },
+  { to: '/routines/history', label: 'Historial',        roles: [] },
   { to: '/recommendations', label: 'Recomendaciones',  roles: [] },
   { to: '/messages',        label: 'Mensajes',          roles: [], badge: 'msg' },
   { to: '/notifications',   label: 'Notificaciones',   roles: [], badge: 'notif' },
   { to: '/reports',         label: 'Reportes',          roles: [] },
   { to: '/trainer',         label: 'Entrenador',        roles: ['ROLE_TRAINER', 'ROLE_ADMIN'] },
+  { to: '/trainer/recommendations/mine', label: 'Mis recomendaciones', roles: ['ROLE_TRAINER', 'ROLE_ADMIN'] },
   { to: '/admin',           label: 'Admin',             roles: ['ROLE_ADMIN'] },
 ]
 

@@ -42,7 +42,12 @@ export default function TrainerUserDetailPage() {
         <div className="grid-3" style={{ marginBottom: '2rem' }}>
           <StatCard label="Total sesiones" value={stats.totalSessions ?? 0} color="green" icon="🏃" />
           <StatCard label="Ejercicios completados" value={stats.completedExercises ?? 0} color="cyan" icon="💪" />
-          <StatCard label="Esfuerzo promedio" value={stats.avgEffort ? `${stats.avgEffort}/10` : '—'} color="purple" icon="⚡" />
+          <StatCard
+            label="Esfuerzo promedio"
+            value={stats.avgEffortLevel != null ? `${Number(stats.avgEffortLevel).toFixed(1)}/10` : '—'}
+            color="purple"
+            icon="⚡"
+          />
         </div>
       )}
 

@@ -22,8 +22,14 @@ api.interceptors.response.use(
       return Promise.reject(new Error('El servidor no respondió. Verifica tu conexión e intenta nuevamente.'))
     }
 
-    // 401 — token expirado o inválido → logout forzado
-    if (error.response?.status === 401) {
+    // 401 — token expirado o inválido → logout forzado, PERO el endpoint de
+    // login/registro propio devuelve 401 cuando las credenciales no cuadran:
+    // ahí NO queremos redirigir (recargaríamos antes de mostrar el alert),
+    // queremos que el componente reciba el error y lo pinte.
+    const url = error.config?.url ?? ''
+    const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/register')
+
+    if (error.response?.status === 401 && !isAuthEndpoint) {
       localStorage.removeItem('token')
       localStorage.removeItem('user')
       window.location.href = '/login'

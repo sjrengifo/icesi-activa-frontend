@@ -22,8 +22,16 @@ export default function LoginPage() {
     try {
       await login(form.email, form.password)
       navigate('/home')
-    } catch {
-      setError('Credenciales inválidas. Verifica tu email y contraseña.')
+    } catch (err) {
+      const backendMsg = err?.response?.data?.message
+      const status = err?.response?.status
+      if (status === 401 || status === 400) {
+        setError(backendMsg || 'Credenciales inválidas. Verifica tu email y contraseña.')
+      } else if (status >= 500) {
+        setError('El servidor no está disponible en este momento. Inténtalo más tarde.')
+      } else {
+        setError(backendMsg || 'No se pudo iniciar sesión. Inténtalo nuevamente.')
+      }
     } finally {
       setLoading(false)
     }

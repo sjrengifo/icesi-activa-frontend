@@ -38,6 +38,7 @@ export default function HomePage() {
   const isStudentOrEmployee = userRoles.includes('ROLE_STUDENT') || userRoles.includes('ROLE_EMPLOYEE')
 
   const { data: stats, loading: sl } = useFetch(progressApi.getMyStats)
+  const { data: weekly } = useFetch(progressApi.getMyWeekly)
   const { data: recentSessions, loading: rsl } = useFetch(sessionApi.getMyRecentSessions)
   const { data: recCount } = useFetch(
     isStudentOrEmployee ? recommendationsApi.getMyUnreadCount : () => Promise.resolve(0)
@@ -90,6 +91,30 @@ export default function HomePage() {
             color="purple"
             icon="⚡"
           />
+        </div>
+      )}
+
+      {/* Weekly summary tile */}
+      {weekly && (weekly.totalRecords ?? 0) > 0 && (
+        <div className="card" style={{ marginBottom: '2rem', borderLeft: '4px solid var(--accent2)' }}>
+          <h3 style={{ fontSize: '1rem', margin: 0 }}>📅 Resumen de la semana</h3>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.25rem', marginTop: '0.6rem' }}>
+            <span className="text-sm">
+              <strong style={{ color: 'var(--accent)' }}>{weekly.totalRecords}</strong>{' '}
+              <span className="text-muted">registro(s) esta semana</span>
+            </span>
+            <span className="text-sm">
+              <strong style={{ color: 'var(--accent2)' }}>{weekly.completedExercises ?? 0}</strong>{' '}
+              <span className="text-muted">completados</span>
+            </span>
+            {weekly.avgEffortLevel != null && (
+              <span className="text-sm">
+                ⚡ <strong>{Number(weekly.avgEffortLevel).toFixed(1)}/10</strong>{' '}
+                <span className="text-muted">esfuerzo</span>
+              </span>
+            )}
+            <Link to="/progress" className="text-sm" style={{ color: 'var(--accent2)', fontWeight: 600, marginLeft: 'auto' }}>Ver detalle →</Link>
+          </div>
         </div>
       )}
 
