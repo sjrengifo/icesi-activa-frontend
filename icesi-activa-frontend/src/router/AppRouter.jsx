@@ -1,6 +1,7 @@
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom'
 import { ProtectedRoute } from './ProtectedRoute'
 import { Navbar } from '../components/layout/Navbar'
+import { ToastContainer } from '../components/ui/ToastContainer'
 
 import LoginPage from '../pages/auth/LoginPage'
 import RegisterPage from '../pages/auth/RegisterPage'
@@ -51,6 +52,7 @@ function Layout() {
       <main>
         <ProtectedRoute />
       </main>
+      <ToastContainer />
     </>
   )
 }
