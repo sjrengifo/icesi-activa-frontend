@@ -1,80 +1,53 @@
-import PropTypes from 'prop-types'
-import { createContext, useContext, useState, useEffect } from 'react'
-import * as authApi from '../api/auth'
-import { Spinner } from '../components/ui/Spinner'
+import { useCallback } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import {
+  loginThunk,
+  logout as logoutAction,
+  selectUser,
+  selectToken,
+} from '../store/slices/authSlice'
 
-const AuthContext = createContext(null)
+/**
+ * Hook de compatibilidad. Mantiene la misma firma pública que tenía el
+ * antiguo `AuthContext` (user, token, login, logout, hasRole, isAdmin,
+ * isTrainer, isAuth) pero leyendo y escribiendo del store de Redux.
+ *
+ * El archivo se mantiene en `src/context/AuthContext.jsx` para no romper
+ * los 24+ archivos que ya importan `useAuth` desde esta ruta.
+ */
+export function useAuth() {
+  const dispatch = useDispatch()
+  const user = useSelector(selectUser)
+  const token = useSelector(selectToken)
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    const stored = localStorage.getItem('user')
-    return stored ? JSON.parse(stored) : null
-  })
-
-  const [token, setToken] = useState(() => localStorage.getItem('token'))
-
-  // true mientras verificamos si el token guardado sigue siendo válido
-  const [initializing, setInitializing] = useState(!!localStorage.getItem('token'))
-
-  // Valida el token guardado al iniciar la app. Si expiró (401), hace logout.
-  useEffect(() => {
-    if (!localStorage.getItem('token')) return
-    authApi.getMe()
-      .catch(() => {
-        localStorage.removeItem('token')
-        localStorage.removeItem('user')
-        setToken(null)
-        setUser(null)
-      })
-      .finally(() => setInitializing(false))
-  }, [])
-
-  const login = async (email, password) => {
-    const data = await authApi.login(email, password)
-    localStorage.setItem('token', data.token)
-    localStorage.setItem('user', JSON.stringify(data))
-    setToken(data.token)
-    setUser(data)
-    return data
-  }
-
-  const logout = () => {
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
-    setToken(null)
-    setUser(null)
-  }
-
-  const hasRole = (role) => {
-    if (!user?.roles) return false
-    return user.roles.includes(role)
-  }
-
-  const isAdmin = () => hasRole('ROLE_ADMIN')
-  const isTrainer = () => hasRole('ROLE_TRAINER') || hasRole('ROLE_ADMIN')
-
-  if (initializing) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', background: 'var(--bg)' }}>
-        <Spinner />
-      </div>
-    )
-  }
-
-  return (
-    <AuthContext.Provider value={{ user, token, login, logout, hasRole, isAdmin, isTrainer, isAuth: !!token }}>
-      {children}
-    </AuthContext.Provider>
+  const login = useCallback(
+    (email, password) => dispatch(loginThunk({ email, password })).unwrap(),
+    [dispatch],
   )
-}
 
-AuthProvider.propTypes = {
-  children: PropTypes.node.isRequired,
-}
+  const logout = useCallback(() => {
+    dispatch(logoutAction())
+  }, [dispatch])
 
-// eslint-disable-next-line react-refresh/only-export-components
-export const useAuth = () => {
-  const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider')
-  return ctx
+  const hasRole = useCallback(
+    (role) => Boolean(user?.roles?.includes(role)),
+    [user],
+  )
+
+  const isAdmin = useCallback(() => hasRole('ROLE_ADMIN'), [hasRole])
+  const isTrainer = useCallback(
+    () => hasRole('ROLE_TRAINER') || hasRole('ROLE_ADMIN'),
+    [hasRole],
+  )
+
+  return {
+    user,
+    token,
+    login,
+    logout,
+    hasRole,
+    isAdmin,
+    isTrainer,
+    isAuth: !!token,
+  }
 }

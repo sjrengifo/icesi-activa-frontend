@@ -1,5 +1,18 @@
 import axios from 'axios'
 
+// Getters inyectados desde `src/store/index.js` para evitar un ciclo de
+// imports entre la capa de API y el store de Redux. Mientras el store
+// no esté listo, devuelven null y la app simplemente envía la request
+// sin Authorization (lo cual está bien para endpoints públicos como login).
+let tokenGetter = () => null
+let userGetter = () => null
+
+export const setAuthTokenGetter = (fn) => { tokenGetter = fn }
+export const setUserGetter = (fn) => { userGetter = fn }
+
+export const getAuthToken = () => tokenGetter()
+export const getCurrentUser = () => userGetter()
+
 const api = axios.create({
   baseURL: '/api',
   headers: { 'Content-Type': 'application/json' },
@@ -7,7 +20,7 @@ const api = axios.create({
 })
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token')
+  const token = tokenGetter()
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -30,8 +43,9 @@ api.interceptors.response.use(
     const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/register')
 
     if (error.response?.status === 401 && !isAuthEndpoint) {
-      localStorage.removeItem('token')
-      localStorage.removeItem('user')
+      // Limpiar también el persist de Redux para no quedar con un token muerto.
+      // Se hace por API web porque importar el store aquí crearía un ciclo.
+      localStorage.removeItem('persist:auth')
       window.location.href = '/login'
     }
 
