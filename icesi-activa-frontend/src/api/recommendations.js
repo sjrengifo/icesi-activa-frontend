@@ -20,6 +20,11 @@ export const getUserRecommendations = async (userId) => {
   return res.data
 }
 
+export const getByTrainer = async (trainerId) => {
+  const res = await api.get(`/recommendations/by-trainer/${trainerId}`)
+  return res.data
+}
+
 export const createRecommendation = async (data) => {
   const res = await api.post('/recommendations', data)
   return res.data

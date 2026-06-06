@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useFetch } from '../../hooks/useFetch'
 import * as exerciseApi from '../../api/exercises'
 import { Modal } from '../../components/ui/Modal'
@@ -10,6 +10,17 @@ import { Button } from '../../components/ui/Button'
 const WEEK_DAYS = ['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY']
 const DAY_LABEL = { MONDAY:'Lunes', TUESDAY:'Martes', WEDNESDAY:'Miércoles', THURSDAY:'Jueves', FRIDAY:'Viernes', SATURDAY:'Sábado', SUNDAY:'Domingo' }
 
+const DEFAULT_DETAIL = {
+  orderNumber: 1, setsNumber: 3, repetitions: 10,
+  weightValue: '', restSeconds: 60, weekDay: 'MONDAY', notesText: '',
+}
+
+const toNumberOrNull = (v) => {
+  if (v === '' || v === null || v === undefined) return null
+  const n = Number(v)
+  return Number.isFinite(n) ? n : null
+}
+
 /**
  * Modal to select an exercise and fill routine detail fields.
  */
@@ -17,8 +28,17 @@ export function AddExerciseModal({ open, onClose, onAdd }) {
   const { data: exercises, loading } = useFetch(exerciseApi.getExercises)
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState(null)
-  const [detail, setDetail] = useState({ orderNumber: 1, setsNumber: 3, repetitions: 10, weightValue: '', restSeconds: 60, weekDay: 'MONDAY', notesText: '' })
+  const [detail, setDetail] = useState(DEFAULT_DETAIL)
   const [saving, setSaving] = useState(false)
+
+  // Reset form when modal opens
+  useEffect(() => {
+    if (open) {
+      setDetail(DEFAULT_DETAIL)
+      setSelected(null)
+      setSearch('')
+    }
+  }, [open])
 
   const filtered = (exercises ?? []).filter((ex) =>
     (ex.exerciseName ?? ex.name ?? '').toLowerCase().includes(search.toLowerCase())
@@ -30,16 +50,15 @@ export function AddExerciseModal({ open, onClose, onAdd }) {
     try {
       await onAdd({
         exerciseId: selected.id,
-        orderNumber: detail.orderNumber ? Number(detail.orderNumber) : null,
-        setsNumber: detail.setsNumber ? Number(detail.setsNumber) : null,
-        repetitions: detail.repetitions ? Number(detail.repetitions) : null,
-        weightValue: detail.weightValue ? Number(detail.weightValue) : null,
-        restSeconds: detail.restSeconds ? Number(detail.restSeconds) : null,
+        orderNumber: toNumberOrNull(detail.orderNumber) ?? 1,
+        setsNumber: toNumberOrNull(detail.setsNumber),
+        repetitions: toNumberOrNull(detail.repetitions),
+        weightValue: toNumberOrNull(detail.weightValue),
+        restSeconds: toNumberOrNull(detail.restSeconds),
         weekDay: detail.weekDay,
-        notesText: detail.notesText || null,
+        notesText: detail.notesText?.trim() || null,
       })
       onClose()
-      setSelected(null)
     } finally {
       setSaving(false)
     }
@@ -75,15 +94,23 @@ export function AddExerciseModal({ open, onClose, onAdd }) {
           {selected && (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
               {[
-                { name: 'orderNumber', label: 'Orden', type: 'number' },
-                { name: 'setsNumber', label: 'Series', type: 'number' },
-                { name: 'repetitions', label: 'Repeticiones', type: 'number' },
-                { name: 'weightValue', label: 'Peso (kg)', type: 'number' },
-                { name: 'restSeconds', label: 'Descanso (seg)', type: 'number' },
-              ].map(({ name, label, type }) => (
+                { name: 'orderNumber', label: 'Orden', min: 1 },
+                { name: 'setsNumber', label: 'Series', min: 1 },
+                { name: 'repetitions', label: 'Repeticiones', min: 1 },
+                { name: 'weightValue', label: 'Peso (kg)', min: 0, step: '0.5' },
+                { name: 'restSeconds', label: 'Descanso (seg)', min: 0 },
+              ].map(({ name, label, min, step }) => (
                 <div key={name}>
                   <label className="form-label">{label}</label>
-                  <input className="form-control" type={type} name={name} value={detail[name]} onChange={f} min="0" />
+                  <input
+                    className="form-control"
+                    type="number"
+                    name={name}
+                    value={detail[name]}
+                    onChange={f}
+                    min={min}
+                    step={step ?? 1}
+                  />
                 </div>
               ))}
               <div>

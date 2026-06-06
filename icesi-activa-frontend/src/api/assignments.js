@@ -38,3 +38,12 @@ export const updateAssignment = async (id, data) => {
 export const deactivateAssignment = async (id) => {
   await api.delete(`/assignments/${id}`)
 }
+
+export const reactivateAssignment = async (id) => {
+  const res = await api.post(`/assignments/${id}/reactivate`)
+  return res.data
+}
+
+export const hardDeleteAssignment = async (id) => {
+  await api.delete(`/assignments/${id}/permanent`)
+}

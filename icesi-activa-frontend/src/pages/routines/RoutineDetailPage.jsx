@@ -96,14 +96,14 @@ export default function RoutineDetailPage() {
               </tr>
             </thead>
             <tbody>
-              {(details ?? []).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map((d) => (
+              {(details ?? []).sort((a, b) => (a.orderNumber ?? 0) - (b.orderNumber ?? 0)).map((d) => (
                 <tr key={d.id}>
-                  <td style={{ color: 'var(--muted)' }}>{d.order}</td>
+                  <td style={{ color: 'var(--muted)' }}>{d.orderNumber}</td>
                   <td style={{ fontWeight: 500 }}>{d.exerciseName}</td>
                   <td><span className="badge badge-blue">{DAY_LABEL[d.weekDay] ?? d.weekDay ?? '—'}</span></td>
-                  <td>{d.sets ?? '—'}</td>
-                  <td>{d.reps ?? '—'}</td>
-                  <td>{d.weight ? `${d.weight} kg` : '—'}</td>
+                  <td>{d.setsNumber ?? '—'}</td>
+                  <td>{d.repetitions ?? '—'}</td>
+                  <td>{d.weightValue ? `${d.weightValue} kg` : '—'}</td>
                   <td>{d.restSeconds ? `${d.restSeconds}s` : '—'}</td>
                   {isOwner && (
                     <td>

@@ -15,6 +15,7 @@ import ExerciseFormPage from '../pages/exercises/ExerciseFormPage'
 import RoutineListPage from '../pages/routines/RoutineListPage'
 import RoutineDetailPage from '../pages/routines/RoutineDetailPage'
 import RoutineFormPage from '../pages/routines/RoutineFormPage'
+import RoutineHistoryPage from '../pages/routines/RoutineHistoryPage'
 import StartWorkoutPage from '../pages/sessions/StartWorkoutPage'
 
 import EventListPage from '../pages/events/EventListPage'
@@ -44,6 +45,7 @@ import TrainerDashboardPage from '../pages/trainer/TrainerDashboardPage'
 import TrainerAssignedUsersPage from '../pages/trainer/TrainerAssignedUsersPage'
 import TrainerUserDetailPage from '../pages/trainer/TrainerUserDetailPage'
 import NewRecommendationPage from '../pages/trainer/NewRecommendationPage'
+import TrainerMyRecommendationsPage from '../pages/trainer/TrainerMyRecommendationsPage'
 
 function Layout() {
   return (
@@ -81,6 +83,7 @@ const router = createBrowserRouter([
 
         { path: '/routines', element: <RoutineListPage /> },
         { path: '/routines/templates', element: <RoutineListPage showTemplates /> },
+        { path: '/routines/history', element: <RoutineHistoryPage /> },
         { path: '/routines/new', element: <RoutineFormPage /> },
         { path: '/routines/:id', element: <RoutineDetailPage /> },
         { path: '/routines/:id/edit', element: <RoutineFormPage /> },
@@ -108,6 +111,7 @@ const router = createBrowserRouter([
           { path: '/trainer/users', element: <TrainerAssignedUsersPage /> },
           { path: '/trainer/users/:id', element: <TrainerUserDetailPage /> },
           { path: '/trainer/recommendations/new', element: <NewRecommendationPage /> },
+          { path: '/trainer/recommendations/mine', element: <TrainerMyRecommendationsPage /> },
         ]},
 
         { element: <ProtectedRoute allowedRoles={ADMIN} />, children: [

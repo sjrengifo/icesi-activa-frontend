@@ -20,28 +20,60 @@ export const generateReport = async (data) => {
  * Fetches report metadata + user progress data to populate the document.
  */
 export const downloadReport = async (id, title = 'reporte') => {
-  // 1. Load jsPDF dynamically (code-split) and fetch data in parallel
-  const [{ jsPDF }, [reportRes, progressRes, statsRes]] = await Promise.all([
+  // 1. Load jsPDF en paralelo con el metadata del reporte. Necesitamos el
+  // userId del reporte antes de pedir el progreso correcto.
+  const [{ jsPDF }, reportRes] = await Promise.all([
     import('jspdf'),
-    Promise.all([
     api.get(`/reports/${id}`),
-    api.get('/progress/my').catch(() => ({ data: [] })),
-    api.get('/progress/my/stats').catch(() => ({ data: {} })),
-    ]),
   ])
 
   const r = reportRes.data
+
+  // 2. Decidir la fuente de progreso/stats según el destinatario del reporte.
+  // Si es un reporte para otro usuario (ej. un trainer lo generó para un
+  // alumno asignado), pedimos los endpoints `/user/{id}/*`. Si es el reporte
+  // del propio caller, usamos los `/my/*` que son siempre accesibles.
+  const stored = (() => {
+    try { return JSON.parse(localStorage.getItem('user') ?? 'null') }
+    catch { return null }
+  })()
+  const callerId = stored?.id
+  const targetUserId = r.userId ?? callerId
+  const isOther = callerId != null && targetUserId != null && targetUserId !== callerId
+
+  const progressUrl = isOther ? `/progress/user/${targetUserId}` : '/progress/my'
+  const statsUrl = isOther ? `/progress/user/${targetUserId}/stats` : '/progress/my/stats'
+
+  const [progressRes, statsRes] = await Promise.all([
+    api.get(progressUrl).catch(() => ({ data: [] })),
+    api.get(statsUrl).catch(() => ({ data: {} })),
+  ])
+
   const allProgress = progressRes.data ?? []
   const stats = statsRes.data ?? {}
 
-  // Filter progress entries within the report date range
+  // Filter progress entries within the report date range.
+  // ProgressResponseDto now exposes sessionDate (LocalDate ISO string).
   const start = r.startDate ? new Date(r.startDate) : null
   const end = r.endDate ? new Date(r.endDate) : null
-  const progress = allProgress.filter((p) => {
+  const inRange = (p) => {
     if (!start || !end) return true
-    const session = p.workoutSessionId // date not in ProgressResponseDto; include all
-    return session !== undefined
-  })
+    if (!p.sessionDate) return true   // datos viejos sin fecha: incluimos por compatibilidad
+    const d = new Date(p.sessionDate)
+    return d >= start && d <= end
+  }
+  const progress = allProgress.filter(inRange)
+
+  // Derived metrics for the period
+  const completedCount = progress.filter((p) => p.isCompleted ?? p.completed).length
+  const completionRate = progress.length > 0
+    ? Math.round((completedCount / progress.length) * 100)
+    : 0
+  const effortValues = progress.map((p) => p.effortLevel).filter((v) => v != null)
+  const avgEffortInRange = effortValues.length > 0
+    ? Number((effortValues.reduce((a, b) => a + Number(b), 0) / effortValues.length).toFixed(1))
+    : null
+  const distinctExercises = new Set(progress.map((p) => p.exerciseId).filter(Boolean)).size
 
   // 2. Build PDF
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
@@ -113,28 +145,36 @@ export const downloadReport = async (id, title = 'reporte') => {
   y += SECTION
 
   const summaryItems = [
-    ['Total de sesiones', stats.totalSessions ?? progress.length ?? '—'],
-    ['Ejercicios completados', stats.completedExercises ?? stats.totalExercises ?? '—'],
-    ['Esfuerzo promedio', stats.avgEffort ? `${Number(stats.avgEffort).toFixed(1)} / 10` : '—'],
+    ['Registros en el periodo', progress.length],
+    ['Ejercicios completados', completedCount],
+    ['Tasa de finalización', `${completionRate}%`],
+    ['Ejercicios distintos', distinctExercises],
+    ['Esfuerzo prom. (periodo)', avgEffortInRange != null ? `${avgEffortInRange} / 10` : '—'],
+    ['Esfuerzo prom. (histórico)', stats.avgEffortLevel != null ? `${Number(stats.avgEffortLevel).toFixed(1)} / 10` : '—'],
   ]
 
-  const boxW = (W - margin * 2 - 8) / summaryItems.length
+  // 2 filas de 3 cajas
+  const perRow = 3
+  const boxW = (W - margin * 2 - (perRow - 1) * 4) / perRow
   summaryItems.forEach(([label, value], i) => {
-    const bx = margin + i * (boxW + 4)
+    const col = i % perRow
+    const row = Math.floor(i / perRow)
+    const bx = margin + col * (boxW + 4)
+    const by = y + row * 20
     doc.setFillColor(235, 250, 240)
     doc.setDrawColor(74, 222, 128)
     doc.setLineWidth(0.3)
-    doc.roundedRect(bx, y, boxW, 16, 2, 2, 'FD')
+    doc.roundedRect(bx, by, boxW, 16, 2, 2, 'FD')
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(13)
     doc.setTextColor(13, 90, 50)
-    doc.text(String(value), bx + boxW / 2, y + 8, { align: 'center' })
+    doc.text(String(value), bx + boxW / 2, by + 8, { align: 'center' })
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(7.5)
     doc.setTextColor(60, 100, 70)
-    doc.text(label, bx + boxW / 2, y + 13, { align: 'center' })
+    doc.text(label, bx + boxW / 2, by + 13, { align: 'center' })
   })
-  y += 22
+  y += Math.ceil(summaryItems.length / perRow) * 20 + 4
 
   // ── Progress table ──────────────────────────────────────────────────────────
   if (progress.length > 0) {
@@ -148,8 +188,8 @@ export const downloadReport = async (id, title = 'reporte') => {
     y += SECTION
 
     // Table header
-    const cols = ['Ejercicio', 'Series', 'Reps', 'Peso (kg)', 'Esfuerzo', 'Estado']
-    const colW = [60, 18, 18, 24, 24, 24]
+    const cols = ['Fecha', 'Ejercicio', 'Series', 'Reps', 'Peso (kg)', 'Esfuerzo', 'Estado']
+    const colW = [22, 48, 16, 16, 22, 22, 22]
     let cx = margin
 
     doc.setFillColor(13, 15, 20)
@@ -178,8 +218,12 @@ export const downloadReport = async (id, title = 'reporte') => {
       doc.setFont('helvetica', 'normal')
       doc.setFontSize(8)
       doc.setTextColor(40, 40, 40)
+      const dateStr = p.sessionDate
+        ? new Date(p.sessionDate).toLocaleDateString('es-CO', { day: '2-digit', month: 'short' })
+        : '—'
       const row = [
-        (p.exerciseName ?? `Ej. #${p.exerciseId ?? '—'}`).slice(0, 28),
+        dateStr,
+        (p.exerciseName ?? `Ej. #${p.exerciseId ?? '—'}`).slice(0, 22),
         String(p.completedSets ?? '—'),
         String(p.completedReps ?? '—'),
         String(p.weightUsed ?? '—'),
