@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useFetch } from '../../hooks/useFetch'
+import { useNotifications } from '../../context/NotificationsContext'
 import * as notifApi from '../../api/notifications'
 import { timeAgo } from '../../utils/formatDate'
 import { Spinner } from '../../components/ui/Spinner'
@@ -7,13 +8,40 @@ import { Alert } from '../../components/ui/Alert'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Button } from '../../components/ui/Button'
 
-const PRIORITY_COLOR = { HIGH: 'red', MEDIUM: 'orange', LOW: 'gray', NORMAL: 'blue' }
-const TYPE_ICON = { EVENT: '📅', RECOMMENDATION: '💡', MESSAGE: '💬', SYSTEM: '🔔', ALERT: '⚠️' }
+const PRIORITY_COLOR = { HIGH: 'red', MEDIUM: 'orange', LOW: 'gray', NORMAL: 'blue', INFO: 'blue' }
+const TYPE_ICON = {
+  EVENT: '📅', EVENT_CREATED: '📅', EVENT_UPDATED: '📝', EVENT_CANCELLED: '❌',
+  SPACE_CREATED: '🏟️', SPACE_UPDATED: '📝', SPACE_DELETED: '❌',
+  RECOMMENDATION: '💡', MESSAGE: '💬', SYSTEM: '🔔', ALERT: '⚠️',
+}
 
 export default function NotificationsPage() {
-  const { data: notifications, loading, error, refetch } = useFetch(notifApi.getMyNotifications)
+  const { data: notifications, loading, error, refetch, setData } = useFetch(notifApi.getMyNotifications)
+  const { lastNotification } = useNotifications()
   const [showUnread, setShowUnread] = useState(false)
   const [markingAll, setMarkingAll] = useState(false)
+
+  // Prepend al recibir un push (sin refetch). Usa un id local prefijado para
+  // no chocar con ids del backend; la próxima recarga lo reemplaza con el real.
+  useEffect(() => {
+    if (!lastNotification) return
+    setData((prev) => {
+      const list = prev ?? []
+      const localId = `live-${Date.now()}`
+      const live = {
+        id: localId,
+        notificationType: lastNotification.type,
+        notificationTitle: lastNotification.title,
+        notificationContent: lastNotification.content,
+        priorityLevel: lastNotification.priorityLevel,
+        referenceId: lastNotification.referenceId,
+        referenceType: lastNotification.referenceType,
+        sendDate: lastNotification.sendDate,
+        readFlag: false,
+      }
+      return [live, ...list]
+    })
+  }, [lastNotification, setData])
 
   const handleMarkAll = async () => {
     setMarkingAll(true)
@@ -26,6 +54,12 @@ export default function NotificationsPage() {
   }
 
   const handleMarkOne = async (id) => {
+    // Items "live-*" provienen del push STOMP y no existen aún por su id en
+    // la respuesta REST → refetch los reemplaza por la fila real persistida.
+    if (typeof id === 'string' && id.startsWith('live-')) {
+      refetch()
+      return
+    }
     await notifApi.markNotificationRead(id).catch(() => {})
     refetch()
   }
