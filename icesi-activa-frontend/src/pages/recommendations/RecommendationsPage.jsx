@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useFetch } from '../../hooks/useFetch'
 import * as recommendationsApi from '../../api/recommendations'
 import { Spinner } from '../../components/ui/Spinner'
@@ -6,6 +7,11 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { timeAgo } from '../../utils/formatDate'
+
+// readFlag es el nombre real del campo en el DTO del backend
+// (RecommendationResponseDto.readFlag). Mantenemos `read`/`isRead` como
+// fallbacks por compatibilidad con futuras renombradas.
+const isRecRead = (r) => !!(r.readFlag ?? r.read ?? r.isRead)
 
 const TYPE_COLOR = {
   EXERCISE: 'green',
@@ -26,6 +32,25 @@ const TYPE_ICON = {
 export default function RecommendationsPage() {
   const { data: recommendations, loading, error, refetch } = useFetch(recommendationsApi.getMyRecommendations)
 
+  // Auto-mark-as-read: cuando el estudiante abre esta página, todas las
+  // recomendaciones no leídas se marcan automáticamente en backend. Esto evita
+  // que el entrenador siga viéndolas como "Sin leer" después de que el alumno
+  // ya las vio. Una sola pasada por sesión gracias a `autoMarkedRef`.
+  const autoMarkedRef = useRef(false)
+  useEffect(() => {
+    if (autoMarkedRef.current) return
+    if (!recommendations || recommendations.length === 0) return
+    const unread = recommendations.filter((r) => !isRecRead(r))
+    if (unread.length === 0) {
+      autoMarkedRef.current = true
+      return
+    }
+    autoMarkedRef.current = true
+    Promise.all(
+      unread.map((r) => recommendationsApi.markRecommendationRead(r.id).catch(() => null)),
+    ).then(() => refetch())
+  }, [recommendations, refetch])
+
   const handleMarkRead = async (id) => {
     await recommendationsApi.markRecommendationRead(id).catch(() => {})
     refetch()
@@ -35,7 +60,7 @@ export default function RecommendationsPage() {
   if (error) return <div className="page"><Alert type="error">Error al cargar recomendaciones.</Alert></div>
 
   const list = recommendations ?? []
-  const unreadCount = list.filter((r) => !(r.read ?? r.isRead)).length
+  const unreadCount = list.filter((r) => !isRecRead(r)).length
 
   return (
     <div className="page-mid">
@@ -51,7 +76,7 @@ export default function RecommendationsPage() {
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           {list.map((rec) => {
-            const isUnread = !(rec.read ?? rec.isRead)
+            const isUnread = !isRecRead(rec)
             const type = rec.type ?? rec.recommendationType ?? 'GENERAL'
             return (
               <div
