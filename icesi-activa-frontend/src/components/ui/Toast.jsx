@@ -8,20 +8,28 @@ const TYPE_ICON = {
   SPACE_CREATED: '🏟️',
   SPACE_UPDATED: '📝',
   SPACE_DELETED: '❌',
+  MESSAGE_RECEIVED: '💬',
   SYSTEM: '🔔',
   ALERT: '⚠️',
 }
 
+const isMessageToast = (type) => type === 'MESSAGE_RECEIVED'
+
 /**
  * Toast individual. Visualmente alineado con el design system (var(--card),
- * var(--accent), --radius). Click → navega a /notifications. Botón × cierra.
+ * var(--accent), --radius). Click → navega a /notifications o /messages
+ * según el tipo. Botón × cierra.
  */
 export function Toast({ toast, onClose }) {
   const navigate = useNavigate()
   const icon = TYPE_ICON[toast.type] ?? '🔔'
+  const isMessage = isMessageToast(toast.type)
+  // Mensajes usan --accent3 (morado) para distinguirse del broadcast verde.
+  const accent = isMessage ? 'var(--accent3)' : 'var(--accent)'
+  const borderColor = isMessage ? 'var(--accent3)' : 'var(--accent2)'
 
   const handleOpen = () => {
-    navigate('/notifications')
+    navigate(isMessage ? '/messages' : '/notifications')
     onClose()
   }
 
@@ -32,8 +40,8 @@ export function Toast({ toast, onClose }) {
       onClick={handleOpen}
       style={{
         background: 'var(--card)',
-        border: '1px solid var(--accent2)',
-        borderLeft: '4px solid var(--accent)',
+        border: `1px solid ${borderColor}`,
+        borderLeft: `4px solid ${accent}`,
         borderRadius: 'var(--radius)',
         padding: '0.8rem 1rem',
         minWidth: '260px',

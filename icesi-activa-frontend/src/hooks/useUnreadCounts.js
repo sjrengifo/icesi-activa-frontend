@@ -9,14 +9,15 @@ import { useNotifications } from '../context/NotificationsContext'
  *
  *   1. Polling REST cada 60 s — autoritativo, sirve como fallback si el
  *      socket no está vivo.
- *   2. unreadDelta del NotificationsContext — incrementos en vivo desde el
- *      topic STOMP. Se aplica encima del último valor REST y se reinicia en
- *      cada poll para no contar dos veces.
+ *   2. Deltas del NotificationsContext — incrementos en vivo desde STOMP
+ *      (`unreadDelta` para `/topic/notifications` y `msgUnreadDelta` para
+ *      `/user/queue/messages`). Se aplican encima del último valor REST y
+ *      se reinician en cada poll para no contar dos veces.
  */
 export function useUnreadCounts() {
-  const [msgCount, setMsgCount] = useState(0)
+  const [baseMessageCount, setBaseMessageCount] = useState(0)
   const [baseNotifCount, setBaseNotifCount] = useState(0)
-  const { unreadDelta, resetUnreadDelta } = useNotifications()
+  const { unreadDelta, msgUnreadDelta, resetUnreadDelta, resetMsgUnreadDelta } = useNotifications()
 
   useEffect(() => {
     let cancelled = false
@@ -27,9 +28,10 @@ export function useUnreadCounts() {
         notifApi.getUnreadCount().catch(() => 0),
       ]).then(([m, n]) => {
         if (cancelled) return
-        setMsgCount(typeof m === 'number' ? m : (m?.count ?? 0))
-        setBaseNotifCount(typeof n === 'number' ? n : (n?.count ?? 0))
+        setBaseMessageCount(typeof m === 'number' ? m : (m?.count ?? m?.unread ?? 0))
+        setBaseNotifCount(typeof n === 'number' ? n : (n?.count ?? n?.unread ?? 0))
         resetUnreadDelta()
+        resetMsgUnreadDelta()
       })
     }
 
@@ -39,7 +41,10 @@ export function useUnreadCounts() {
       cancelled = true
       clearInterval(id)
     }
-  }, [resetUnreadDelta])
+  }, [resetUnreadDelta, resetMsgUnreadDelta])
 
-  return { msgCount, notifCount: baseNotifCount + unreadDelta }
+  return {
+    msgCount: baseMessageCount + msgUnreadDelta,
+    notifCount: baseNotifCount + unreadDelta,
+  }
 }
