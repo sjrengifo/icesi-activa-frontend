@@ -1,17 +1,21 @@
 import PropTypes from 'prop-types'
 import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react'
 import { useAuth } from './AuthContext'
-import { createStompClient } from '../api/socket'
+import { createStompClient, TOPIC_NOTIFICATIONS, QUEUE_USER_MESSAGES } from '../api/socket'
 
 const NotificationsContext = createContext(null)
 
 const TOAST_TTL_MS = 5000
+
+const newToastId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
 export function NotificationsProvider({ children }) {
   const { isAuth, token } = useAuth()
 
   const [unreadDelta, setUnreadDelta] = useState(0)
   const [lastNotification, setLastNotification] = useState(null)
+  const [msgUnreadDelta, setMsgUnreadDelta] = useState(0)
+  const [lastMessage, setLastMessage] = useState(null)
   const [toasts, setToasts] = useState([])
   const clientRef = useRef(null)
 
@@ -20,18 +24,34 @@ export function NotificationsProvider({ children }) {
 
     const dismissTimers = new Map()
 
+    const pushToast = (toast) => {
+      const id = newToastId()
+      const full = { id, ...toast }
+      setToasts((arr) => [...arr, full])
+      const timer = setTimeout(() => {
+        setToasts((arr) => arr.filter((t) => t.id !== id))
+        dismissTimers.delete(id)
+      }, TOAST_TTL_MS)
+      dismissTimers.set(id, timer)
+    }
+
     const client = createStompClient(token, {
-      onMessage: (payload) => {
-        setUnreadDelta((d) => d + 1)
-        setLastNotification(payload)
-        const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-        const toast = { id, ...payload }
-        setToasts((arr) => [...arr, toast])
-        const timer = setTimeout(() => {
-          setToasts((arr) => arr.filter((t) => t.id !== id))
-          dismissTimers.delete(id)
-        }, TOAST_TTL_MS)
-        dismissTimers.set(id, timer)
+      subscriptions: {
+        [TOPIC_NOTIFICATIONS]: (payload) => {
+          setUnreadDelta((d) => d + 1)
+          setLastNotification(payload)
+          pushToast(payload)
+        },
+        [QUEUE_USER_MESSAGES]: (payload) => {
+          setMsgUnreadDelta((d) => d + 1)
+          setLastMessage(payload)
+          pushToast({
+            type: 'MESSAGE_RECEIVED',
+            title: payload.senderName || 'Nuevo mensaje',
+            content: payload.messageContent,
+            senderId: payload.senderId,
+          })
+        },
       },
       onError: (e) => {
         // eslint-disable-next-line no-console
@@ -54,11 +74,19 @@ export function NotificationsProvider({ children }) {
     setToasts((arr) => arr.filter((t) => t.id !== id))
   }, [])
 
-  const resetUnreadDelta = useCallback(() => {
-    setUnreadDelta(0)
-  }, [])
+  const resetUnreadDelta = useCallback(() => setUnreadDelta(0), [])
+  const resetMsgUnreadDelta = useCallback(() => setMsgUnreadDelta(0), [])
 
-  const value = { unreadDelta, lastNotification, toasts, dismissToast, resetUnreadDelta }
+  const value = {
+    unreadDelta,
+    lastNotification,
+    msgUnreadDelta,
+    lastMessage,
+    toasts,
+    dismissToast,
+    resetUnreadDelta,
+    resetMsgUnreadDelta,
+  }
 
   return (
     <NotificationsContext.Provider value={value}>
@@ -80,9 +108,12 @@ export function useNotifications() {
     return {
       unreadDelta: 0,
       lastNotification: null,
+      msgUnreadDelta: 0,
+      lastMessage: null,
       toasts: [],
       dismissToast: () => {},
       resetUnreadDelta: () => {},
+      resetMsgUnreadDelta: () => {},
     }
   }
   return ctx
