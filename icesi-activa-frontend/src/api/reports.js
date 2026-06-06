@@ -1,4 +1,4 @@
-import api from './axios'
+import api, { getCurrentUser } from './axios'
 
 export const getMyReports = async () => {
   const res = await api.get('/reports/my')
@@ -33,10 +33,10 @@ export const downloadReport = async (id, title = 'reporte') => {
   // Si es un reporte para otro usuario (ej. un trainer lo generó para un
   // alumno asignado), pedimos los endpoints `/user/{id}/*`. Si es el reporte
   // del propio caller, usamos los `/my/*` que son siempre accesibles.
-  const stored = (() => {
-    try { return JSON.parse(localStorage.getItem('user') ?? 'null') }
-    catch { return null }
-  })()
+  // La identidad del caller la provee Redux a través del getter inyectado
+  // en `api/axios.js`. Esto evita leer localStorage manualmente y mantiene
+  // una sola fuente de verdad (redux-persist).
+  const stored = getCurrentUser()
   const callerId = stored?.id
   const targetUserId = r.userId ?? callerId
   const isOther = callerId != null && targetUserId != null && targetUserId !== callerId
