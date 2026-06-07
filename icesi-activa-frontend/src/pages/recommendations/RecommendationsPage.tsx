@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'react'
-import { useFetch } from '../../hooks/useFetch'
-import * as recommendationsApi from '../../api/recommendations'
+import { useEffect, useMemo, useRef } from 'react'
+import {
+  useMyRecommendationsQuery,
+  useMarkRecommendationReadMutation,
+} from '../../api/queries/recommendations'
 import { Spinner } from '../../components/ui/Spinner'
 import { Alert } from '../../components/ui/Alert'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -8,12 +10,27 @@ import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { timeAgo } from '../../utils/formatDate'
 
-// readFlag es el nombre real del campo en el DTO del backend
-// (RecommendationResponseDto.readFlag). Mantenemos `read`/`isRead` como
-// fallbacks por compatibilidad con futuras renombradas.
-const isRecRead = (r) => !!(r.readFlag ?? r.read ?? r.isRead)
+interface RecommendationItem {
+  id: number
+  readFlag?: boolean
+  read?: boolean
+  isRead?: boolean
+  title?: string
+  recommendationTitle?: string
+  content?: string
+  recommendationContent?: string
+  type?: string
+  recommendationType?: string
+  createdAt?: string
+  date?: string
+  validUntil?: string
+  expirationDate?: string
+}
 
-const TYPE_COLOR = {
+const isRecRead = (r: RecommendationItem) =>
+  !!(r.readFlag ?? r.read ?? r.isRead)
+
+const TYPE_COLOR: Record<string, 'green' | 'cyan' | 'blue' | 'gray' | 'red'> = {
   EXERCISE: 'green',
   NUTRITION: 'cyan',
   REST: 'blue',
@@ -21,7 +38,7 @@ const TYPE_COLOR = {
   MEDICAL: 'red',
 }
 
-const TYPE_ICON = {
+const TYPE_ICON: Record<string, string> = {
   EXERCISE: '💪',
   NUTRITION: '🥗',
   REST: '😴',
@@ -29,37 +46,45 @@ const TYPE_ICON = {
   MEDICAL: '🏥',
 }
 
+/**
+ * Vitrina TanStack Query: list + auto-mark-as-read via mutation.
+ *
+ * - `useMyRecommendationsQuery` reemplaza `useFetch`.
+ * - `useMarkRecommendationReadMutation` invalida toda la familia
+ *   `qk.recommendations.all()` en éxito → la lista re-renderiza sola con
+ *   los `readFlag` actualizados, sin `refetch()` manual.
+ * - El "auto-mark on mount" se hace disparando la mutación; el invalidate
+ *   posterior hace el round-trip automático.
+ */
 export default function RecommendationsPage() {
-  const { data: recommendations, loading, error, refetch } = useFetch(recommendationsApi.getMyRecommendations)
+  const { data: recommendations, isPending, isError } = useMyRecommendationsQuery()
+  const markRead = useMarkRecommendationReadMutation()
 
-  // Auto-mark-as-read: cuando el estudiante abre esta página, todas las
-  // recomendaciones no leídas se marcan automáticamente en backend. Esto evita
-  // que el entrenador siga viéndolas como "Sin leer" después de que el alumno
-  // ya las vio. Una sola pasada por sesión gracias a `autoMarkedRef`.
   const autoMarkedRef = useRef(false)
+  const list = useMemo<RecommendationItem[]>(
+    () => (recommendations as RecommendationItem[] | undefined) ?? [],
+    [recommendations],
+  )
+
   useEffect(() => {
     if (autoMarkedRef.current) return
-    if (!recommendations || recommendations.length === 0) return
-    const unread = recommendations.filter((r) => !isRecRead(r))
+    if (list.length === 0) return
+    const unread = list.filter((r) => !isRecRead(r))
     if (unread.length === 0) {
       autoMarkedRef.current = true
       return
     }
     autoMarkedRef.current = true
-    Promise.all(
-      unread.map((r) => recommendationsApi.markRecommendationRead(r.id).catch(() => null)),
-    ).then(() => refetch())
-  }, [recommendations, refetch])
+    // Disparamos en paralelo. El primer `onSuccess` invalidará la query y
+    // todas las llamadas restantes se beneficiarán del invalidate único.
+    unread.forEach((r) => { markRead.mutate(r.id) })
+  }, [list, markRead])
 
-  const handleMarkRead = async (id) => {
-    await recommendationsApi.markRecommendationRead(id).catch(() => {})
-    refetch()
-  }
+  const handleMarkRead = (id: number) => markRead.mutate(id)
 
-  if (loading) return <div className="page"><Spinner /></div>
-  if (error) return <div className="page"><Alert type="error">Error al cargar recomendaciones.</Alert></div>
+  if (isPending) return <div className="page"><Spinner /></div>
+  if (isError) return <div className="page"><Alert type="error">Error al cargar recomendaciones.</Alert></div>
 
-  const list = recommendations ?? []
   const unreadCount = list.filter((r) => !isRecRead(r)).length
 
   return (
@@ -100,9 +125,9 @@ export default function RecommendationsPage() {
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div className="text-xs text-muted">{timeAgo(rec.createdAt ?? rec.date)}</div>
+                    <div className="text-xs text-muted">{timeAgo(rec.createdAt ?? rec.date ?? '')}</div>
                     {(rec.validUntil ?? rec.expirationDate) && (
-                      <div className="text-xs text-muted">Válida hasta: {new Date(rec.validUntil ?? rec.expirationDate).toLocaleDateString('es-CO')}</div>
+                      <div className="text-xs text-muted">Válida hasta: {new Date(rec.validUntil ?? rec.expirationDate ?? '').toLocaleDateString('es-CO')}</div>
                     )}
                   </div>
                 </div>

@@ -1,7 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useFetch } from '../../hooks/useFetch'
-import * as rolesApi from '../../api/roles'
+import {
+  useRolesQuery,
+  useCreateRoleMutation,
+  useUpdateRoleMutation,
+  useDeleteRoleMutation,
+} from '../../api/queries/roles'
 import * as permsApi from '../../api/permissions'
 import { Spinner } from '../../components/ui/Spinner'
 import { Alert } from '../../components/ui/Alert'
@@ -11,17 +16,32 @@ import { Modal } from '../../components/ui/Modal'
 import { FormField } from '../../components/forms/FormField'
 import { Button } from '../../components/ui/Button'
 
+interface RoleItem {
+  id: number | string
+  name: string
+  description?: string
+  active?: boolean
+  isActive?: boolean
+  permissions?: Array<{ id?: number; name?: string } | string>
+}
+
 export default function AdminRolesPage() {
-  const { data: roles, loading, error, refetch } = useFetch(rolesApi.getRoles)
+  // Vitrina: la lista de roles ahora es una query tipada con caché. Los
+  // permisos (uso lateral) siguen pasando por `useFetch`, que internamente
+  // delega en TanStack Query gracias al adapter.
+  const { data: roles, isPending, isError } = useRolesQuery()
   const { data: allPerms } = useFetch(permsApi.getPermissions)
+  const createMutation = useCreateRoleMutation()
+  const updateMutation = useUpdateRoleMutation()
+  const deleteMutation = useDeleteRoleMutation()
 
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
-  const [editingRole, setEditingRole] = useState(null)
-  const [createForm, setCreateForm] = useState({ name: '', description: '', permissionIds: [] })
+  const [editingRole, setEditingRole] = useState<RoleItem | null>(null)
+  const [createForm, setCreateForm] = useState<{ name: string; description: string; permissionIds: number[] }>(
+    { name: '', description: '', permissionIds: [] },
+  )
   const [editDesc, setEditDesc] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [deactivating, setDeactivating] = useState(null)
   const [formError, setFormError] = useState('')
 
   const openCreate = () => {
@@ -30,14 +50,14 @@ export default function AdminRolesPage() {
     setShowCreateModal(true)
   }
 
-  const openEdit = (role) => {
+  const openEdit = (role: RoleItem) => {
     setEditingRole(role)
     setEditDesc(role.description ?? '')
     setFormError('')
     setShowEditModal(true)
   }
 
-  const togglePermId = (id) => {
+  const togglePermId = (id: number) => {
     setCreateForm((f) => ({
       ...f,
       permissionIds: f.permissionIds.includes(id)
@@ -46,59 +66,53 @@ export default function AdminRolesPage() {
     }))
   }
 
-  const handleCreate = async (e) => {
+  const handleCreate = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setFormError('')
     if (createForm.permissionIds.length === 0) {
       setFormError('Debes asignar al menos un permiso.')
       return
     }
-    setSaving(true)
     try {
-      await rolesApi.createRole({
+      await createMutation.mutateAsync({
         name: createForm.name,
         description: createForm.description,
         permissionIds: createForm.permissionIds,
       })
       setShowCreateModal(false)
-      refetch()
     } catch (err) {
-      setFormError(err?.response?.data?.message ?? 'Error al crear el rol.')
-    } finally {
-      setSaving(false)
+      const e2 = err as { response?: { data?: { message?: string } } }
+      setFormError(e2?.response?.data?.message ?? 'Error al crear el rol.')
     }
   }
 
-  const handleEditSave = async (e) => {
+  const handleEditSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setFormError('')
-    setSaving(true)
+    if (!editingRole) return
     try {
-      await rolesApi.updateRole(editingRole.id, { description: editDesc })
+      await updateMutation.mutateAsync({ id: editingRole.id, data: { description: editDesc } })
       setShowEditModal(false)
-      refetch()
     } catch (err) {
-      setFormError(err?.response?.data?.message ?? 'Error al actualizar el rol.')
-    } finally {
-      setSaving(false)
+      const e2 = err as { response?: { data?: { message?: string } } }
+      setFormError(e2?.response?.data?.message ?? 'Error al actualizar el rol.')
     }
   }
 
-  const handleDeactivate = async (role) => {
+  const handleDeactivate = async (role: RoleItem) => {
     if (!window.confirm(`¿Desactivar el rol "${role.name}"? Quedará inactivo y no podrá asignarse a nuevos usuarios.`)) return
-    setDeactivating(role.id)
     try {
-      await rolesApi.deleteRole(role.id)
-      refetch()
+      await deleteMutation.mutateAsync(role.id)
     } catch (err) {
-      alert(err?.response?.data?.message ?? 'Error al desactivar el rol.')
-    } finally {
-      setDeactivating(null)
+      const e2 = err as { response?: { data?: { message?: string } } }
+      alert(e2?.response?.data?.message ?? 'Error al desactivar el rol.')
     }
   }
 
-  if (loading) return <div className="page"><Spinner /></div>
-  if (error) return <div className="page"><Alert type="error">Error al cargar roles.</Alert></div>
+  const saving = createMutation.isPending || updateMutation.isPending
+
+  if (isPending) return <div className="page"><Spinner /></div>
+  if (isError) return <div className="page"><Alert type="error">Error al cargar roles.</Alert></div>
 
   return (
     <div className="page">
@@ -107,47 +121,55 @@ export default function AdminRolesPage() {
         <button className="btn btn-primary" onClick={openCreate}>+ Nuevo Rol</button>
       </div>
 
-      {(roles ?? []).length === 0 ? (
+      {(((roles as RoleItem[] | undefined) ?? []).length === 0) ? (
         <EmptyState icon="🏷️" message="No hay roles configurados." />
       ) : (
         <div className="grid-auto-lg">
-          {(roles ?? []).map((role) => (
-            <div key={role.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <h3 style={{ fontSize: '1rem' }}>{role.name}</h3>
-                <Badge color={(role.active ?? role.isActive) ? 'green' : 'red'}>
-                  {(role.active ?? role.isActive) ? 'Activo' : 'Inactivo'}
-                </Badge>
-              </div>
-              {role.description && <p className="text-muted text-sm">{role.description}</p>}
-              <div style={{ flex: 1 }}>
-                <p className="text-xs text-muted" style={{ marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Permisos</p>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}>
-                  {(role.permissions ?? []).slice(0, 8).map((p) => (
-                    <span key={p.id ?? p.name ?? p} className="chip" style={{ fontSize: '0.72rem' }}>{p.name ?? p}</span>
-                  ))}
-                  {(role.permissions ?? []).length > 8 && (
-                    <span className="chip" style={{ fontSize: '0.72rem' }}>+{(role.permissions ?? []).length - 8} más</span>
+          {((roles as RoleItem[] | undefined) ?? []).map((role) => {
+            const isActive = role.active ?? role.isActive
+            return (
+              <div key={role.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <h3 style={{ fontSize: '1rem' }}>{role.name}</h3>
+                  <Badge color={isActive ? 'green' : 'red'}>
+                    {isActive ? 'Activo' : 'Inactivo'}
+                  </Badge>
+                </div>
+                {role.description && <p className="text-muted text-sm">{role.description}</p>}
+                <div style={{ flex: 1 }}>
+                  <p className="text-xs text-muted" style={{ marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Permisos</p>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}>
+                    {(role.permissions ?? []).slice(0, 8).map((p, i) => {
+                      const obj = typeof p === 'string' ? { name: p } : p
+                      return (
+                        <span key={obj.id ?? obj.name ?? i} className="chip" style={{ fontSize: '0.72rem' }}>
+                          {obj.name}
+                        </span>
+                      )
+                    })}
+                    {(role.permissions ?? []).length > 8 && (
+                      <span className="chip" style={{ fontSize: '0.72rem' }}>+{(role.permissions ?? []).length - 8} más</span>
+                    )}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: '0.5rem', marginTop: 'auto', paddingTop: '0.5rem', borderTop: '1px solid var(--border)' }}>
+                  <Link to={`/admin/roles/${role.id}`} className="btn btn-sm btn-info" style={{ flex: 1, textAlign: 'center' }}>Permisos</Link>
+                  {isActive && (
+                    <>
+                      <button className="btn btn-sm btn-purple" onClick={() => openEdit(role)}>Editar</button>
+                      <button
+                        className="btn btn-sm btn-danger"
+                        onClick={() => handleDeactivate(role)}
+                        disabled={deleteMutation.isPending && deleteMutation.variables === role.id}
+                      >
+                        {deleteMutation.isPending && deleteMutation.variables === role.id ? '...' : 'Desactivar'}
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: '0.5rem', marginTop: 'auto', paddingTop: '0.5rem', borderTop: '1px solid var(--border)' }}>
-                <Link to={`/admin/roles/${role.id}`} className="btn btn-sm btn-info" style={{ flex: 1, textAlign: 'center' }}>Permisos</Link>
-                {(role.active ?? role.isActive) && (
-                  <>
-                    <button className="btn btn-sm btn-purple" onClick={() => openEdit(role)}>Editar</button>
-                    <button
-                      className="btn btn-sm btn-danger"
-                      onClick={() => handleDeactivate(role)}
-                      disabled={deactivating === role.id}
-                    >
-                      {deactivating === role.id ? '...' : 'Desactivar'}
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
 
@@ -177,7 +199,7 @@ export default function AdminRolesPage() {
 
           <FormField label="Permisos (selecciona al menos uno)" required>
             <div style={{ maxHeight: '240px', overflowY: 'auto', border: '1px solid var(--border)', borderRadius: 'var(--radius)', padding: '0.5rem' }}>
-              {(allPerms ?? []).map((p) => {
+              {((allPerms as Array<{ id: number; permissionName?: string; name?: string; resourceName?: string; actionName?: string }> | null) ?? []).map((p) => {
                 const name = p.permissionName ?? p.name
                 const checked = createForm.permissionIds.includes(p.id)
                 return (

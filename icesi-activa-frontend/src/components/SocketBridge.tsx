@@ -9,6 +9,8 @@ import {
 } from '../store/slices/notificationsSlice'
 import { selectIsAuth, selectToken } from '../store/slices/authSlice'
 import type { NotificationPayload, MessagePayload } from '../types/dto'
+import { queryClient } from '../lib/queryClient'
+import { qk } from '../api/queries/keys'
 
 const TOAST_TTL_MS = 5000
 
@@ -42,11 +44,16 @@ export default function SocketBridge() {
           const action = dispatch(pushNotification(payload))
           const toastId = action?.payload?.toast?.id
           if (toastId) scheduleToastDismiss(toastId)
+          // Invalida toda la familia de queries de notifications. Cualquier
+          // página que esté observando `mine` o `unreadCount` refetcha sola.
+          void queryClient.invalidateQueries({ queryKey: qk.notifications.all() })
         },
         [QUEUE_USER_MESSAGES]: (payload: MessagePayload) => {
           const action = dispatch(pushMessage(payload))
           const toastId = action?.payload?.toast?.id
           if (toastId) scheduleToastDismiss(toastId)
+          // Igual con messages: inbox, sent, conversación, unread count.
+          void queryClient.invalidateQueries({ queryKey: qk.messages.all() })
         },
       },
       onError: (e: Error) => {
