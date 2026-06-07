@@ -1,21 +1,41 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
-import { Alert } from '../../components/ui/Alert'
-import { Button } from '../../components/ui/Button'
-import { FormField } from '../../components/forms/FormField'
 import { PasswordInput } from '../../components/forms/PasswordInput'
+import './login.css'
 
+const HERO_FEATURES = [
+  { icon: '📊', label: 'Seguimiento de progreso en tiempo real' },
+  { icon: '🤝', label: 'Entrenadores certificados a tu disposición' },
+  { icon: '📅', label: 'Eventos y espacios del campus al instante' },
+]
+
+interface ApiError {
+  response?: {
+    status?: number
+    data?: { message?: string }
+  }
+}
+
+/**
+ * UI inspirada en la vista Thymeleaf del backend (`auth/login.html`).
+ * Paleta dominante: negro (`--bg`), verde (`--accent`) y blanco/grises.
+ * Estructura split-screen: hero a la izquierda con badge + título Syne +
+ * features, formulario minimalista a la derecha. En mobile (<900px) el
+ * hero se oculta y queda solo el form.
+ */
 export default function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
   const [form, setForm] = useState({ email: '', password: '' })
+  const [remember, setRemember] = useState(true)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const handleChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }))
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm((f) => ({ ...f, [e.target.name]: e.target.value }))
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setError('')
     setLoading(true)
@@ -23,11 +43,12 @@ export default function LoginPage() {
       await login(form.email, form.password)
       navigate('/home')
     } catch (err) {
-      const backendMsg = err?.response?.data?.message
-      const status = err?.response?.status
+      const e2 = err as ApiError
+      const backendMsg = e2?.response?.data?.message
+      const status = e2?.response?.status
       if (status === 401 || status === 400) {
         setError(backendMsg || 'Credenciales inválidas. Verifica tu email y contraseña.')
-      } else if (status >= 500) {
+      } else if (status && status >= 500) {
         setError('El servidor no está disponible en este momento. Inténtalo más tarde.')
       } else {
         setError(backendMsg || 'No se pudo iniciar sesión. Inténtalo nuevamente.')
@@ -38,56 +59,82 @@ export default function LoginPage() {
   }
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', minHeight: '100vh' }}>
-      {/* Hero side */}
-      <div style={{
-        background: 'linear-gradient(135deg, var(--accent), var(--accent2))',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        padding: '3rem',
-        color: '#0d0f14',
-      }}>
-        <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🏋️</div>
-        <h1 style={{ fontFamily: 'Syne, sans-serif', fontSize: '2.5rem', fontWeight: 800, color: '#0d0f14', marginBottom: '0.75rem' }}>
-          Icesi Activa
+    <div className="login-page">
+      {/* ── Hero izquierdo ─────────────────────────────────────────── */}
+      <aside className="login-hero">
+        <div className="login-hero-badge">🏫 Universidad Icesi</div>
+
+        <h1 className="login-hero-title">
+          Tu plataforma de <span className="accent">actividad física</span> universitaria
         </h1>
-        <p style={{ fontSize: '1.05rem', opacity: 0.8, marginBottom: '2rem', color: '#0d0f14' }}>
-          Tu plataforma de bienestar universitario
+
+        <p className="login-hero-lead">
+          Gestiona rutinas, registra tu progreso y conéctate con entrenadores
+          certificados desde un único lugar.
         </p>
-        <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {['Rutinas personalizadas', 'Seguimiento de progreso', 'Conexión con entrenadores', 'Eventos y espacios'].map((item) => (
-            <li key={item} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.95rem', color: '#0d0f14' }}>
-              <span>✓</span> {item}
+
+        <ul className="login-hero-features">
+          {HERO_FEATURES.map((f) => (
+            <li key={f.label} className="login-hero-feat">
+              <span className="feat-icon" aria-hidden>{f.icon}</span>
+              <span>{f.label}</span>
             </li>
           ))}
         </ul>
-      </div>
 
-      {/* Form side */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem', background: 'var(--bg)' }}>
-        <div style={{ width: '100%', maxWidth: '400px' }}>
-          <h2 style={{ marginBottom: '0.4rem' }}>Iniciar Sesión</h2>
-          <p style={{ color: 'var(--muted)', marginBottom: '2rem', fontSize: '0.9rem' }}>
-            Accede con tu cuenta institucional
-          </p>
+        <div className="login-hero-footer">
+          © {new Date().getFullYear()} · Icesi Activa
+        </div>
+      </aside>
 
-          {error && <Alert type="error" onClose={() => setError('')}>{error}</Alert>}
+      {/* ── Form derecho ───────────────────────────────────────────── */}
+      <main className="login-form-side">
+        <div className="login-box">
+          <div className="login-brand">
+            <span className="brand-icon" aria-hidden>🏋️</span>
+            Icesi Activa
+          </div>
 
-          <form onSubmit={handleSubmit} style={{ marginTop: error ? '1rem' : 0 }}>
-            <FormField label="Correo institucional" required>
+          <h2 className="login-title">Bienvenido de vuelta</h2>
+          <p className="login-subtitle">Inicia sesión con tu cuenta institucional</p>
+
+          {error && (
+            <div role="alert" className="login-alert">
+              <span className="login-alert-icon" aria-hidden>⚠️</span>
+              <span>{error}</span>
+              <button
+                type="button"
+                aria-label="Cerrar"
+                onClick={() => setError('')}
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="login-form" noValidate>
+            <div>
+              <label className="form-label" htmlFor="login-email">
+                Correo institucional
+              </label>
               <input
+                id="login-email"
                 className="form-control"
                 type="email"
                 name="email"
                 value={form.email}
                 onChange={handleChange}
                 placeholder="usuario@icesi.edu.co"
+                autoComplete="username"
+                autoFocus
                 required
               />
-            </FormField>
+            </div>
 
-            <FormField label="Contraseña" required>
+            <div>
+              <label className="form-label" htmlFor="login-password">
+                Contraseña
+              </label>
               <PasswordInput
                 name="password"
                 value={form.password}
@@ -95,19 +142,37 @@ export default function LoginPage() {
                 placeholder="••••••••"
                 required
               />
-            </FormField>
+            </div>
 
-            <Button type="submit" fullWidth loading={loading} style={{ marginTop: '0.5rem' }}>
-              {loading ? 'Ingresando...' : 'Iniciar Sesión'}
-            </Button>
+            <div className="login-options">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                />
+                Recordarme
+              </label>
+              <span className="text-xs">¿Olvidaste tu contraseña?</span>
+            </div>
+
+            <button type="submit" className="login-cta" disabled={loading}>
+              {loading ? (
+                <>
+                  <span className="login-cta-spinner" aria-hidden />
+                  Ingresando…
+                </>
+              ) : (
+                <>Iniciar sesión <span aria-hidden>→</span></>
+              )}
+            </button>
           </form>
 
-          <p style={{ marginTop: '1.5rem', textAlign: 'center', color: 'var(--muted)', fontSize: '0.9rem' }}>
-            ¿No tienes cuenta?{' '}
-            <Link to="/register">Regístrate</Link>
+          <p className="login-footer">
+            ¿No tienes cuenta? <Link to="/register">Regístrate aquí</Link>
           </p>
         </div>
-      </div>
+      </main>
     </div>
   )
 }
