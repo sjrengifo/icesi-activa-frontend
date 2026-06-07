@@ -1,7 +1,11 @@
 import { useState } from 'react'
-import { useFetch } from '../../hooks/useFetch'
+import {
+  useSpacesQuery,
+  useCreateSpaceMutation,
+  useUpdateSpaceMutation,
+  useDeleteSpaceMutation,
+} from '../../api/queries/spaces'
 import { useAuth } from '../../context/AuthContext'
-import * as spacesApi from '../../api/spaces'
 import { Spinner } from '../../components/ui/Spinner'
 import { Alert } from '../../components/ui/Alert'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -13,36 +17,70 @@ import { Button } from '../../components/ui/Button'
 
 const SPACE_TYPES = ['TODOS', 'GYM', 'POOL', 'COURT', 'FIELD', 'STUDIO', 'OTHER']
 
-const TYPE_ICON = { GYM:'🏋️', POOL:'🏊', COURT:'🏀', FIELD:'⚽', STUDIO:'🧘', OTHER:'🏟️' }
-const TYPE_COLOR = { GYM:'green', POOL:'blue', COURT:'orange', FIELD:'green', STUDIO:'purple', OTHER:'gray' }
-const TYPE_LABEL = { GYM:'Gimnasio', POOL:'Piscina', COURT:'Cancha', FIELD:'Campo', STUDIO:'Estudio', OTHER:'Otro' }
+const TYPE_ICON: Record<string, string> = { GYM:'🏋️', POOL:'🏊', COURT:'🏀', FIELD:'⚽', STUDIO:'🧘', OTHER:'🏟️' }
+const TYPE_COLOR: Record<string, 'green'|'blue'|'orange'|'purple'|'gray'> = {
+  GYM:'green', POOL:'blue', COURT:'orange', FIELD:'green', STUDIO:'purple', OTHER:'gray',
+}
+const TYPE_LABEL: Record<string, string> = { GYM:'Gimnasio', POOL:'Piscina', COURT:'Cancha', FIELD:'Campo', STUDIO:'Estudio', OTHER:'Otro' }
 
 const EMPTY_FORM = {
   spaceName: '', spaceType: 'GYM', spaceLocation: '',
-  capacityNum: '', equipmentDesc: '',
+  capacityNum: '' as string | number, equipmentDesc: '',
   openingTime: '', closingTime: '', requiresBooking: false,
 }
 
+type FormState = typeof EMPTY_FORM
+
+interface Space {
+  id: number
+  spaceName?: string
+  name?: string
+  spaceType?: string
+  type?: string
+  spaceLocation?: string
+  location?: string
+  description?: string
+  capacityNum?: number
+  capacity?: number
+  equipmentDesc?: string
+  equipment?: string
+  openingTime?: string
+  openTime?: string
+  closingTime?: string
+  closeTime?: string
+  requiresBooking?: boolean
+}
+
+/**
+ * Vitrina del patrón TanStack Query + mutations.
+ *
+ *  - `useSpacesQuery` reemplaza `useFetch + spacesApi.getSpaces`.
+ *  - Las tres mutations invalidan automáticamente `qk.spaces.all()` en
+ *    `onSuccess`, así la lista se refresca sin `refetch()` manual.
+ *  - El loading por-fila (`mutation.isPending`) reemplaza el viejo
+ *    `useState(deletingId)` y `useState(saving)`.
+ */
 export default function SpacesPage() {
   const [activeType, setActiveType] = useState('TODOS')
   const { isAdmin, isTrainer } = useAuth()
   const canManage = isAdmin() || isTrainer()
   const canDelete = isAdmin()
 
-  const { data: spaces, loading, error, refetch } = useFetch(spacesApi.getSpaces)
+  const { data: spaces, isPending, isError } = useSpacesQuery()
+  const createMutation = useCreateSpaceMutation()
+  const updateMutation = useUpdateSpaceMutation()
+  const deleteMutation = useDeleteSpaceMutation()
 
   const [modalOpen, setModalOpen] = useState(false)
-  const [editing, setEditing] = useState(null)
-  const [form, setForm] = useState(EMPTY_FORM)
-  const [saving, setSaving] = useState(false)
-  const [deletingId, setDeletingId] = useState(null)
-  const [feedback, setFeedback] = useState({ type: '', msg: '' })
+  const [editing, setEditing] = useState<Space | null>(null)
+  const [form, setForm] = useState<FormState>(EMPTY_FORM)
+  const [feedback, setFeedback] = useState<{ type: '' | 'success' | 'error'; msg: string }>({ type: '', msg: '' })
 
-  if (loading) return <div className="page"><Spinner /></div>
-  if (error) return <div className="page"><Alert type="error">Error al cargar espacios.</Alert></div>
+  if (isPending) return <div className="page"><Spinner /></div>
+  if (isError) return <div className="page"><Alert type="error">Error al cargar espacios.</Alert></div>
 
-  const list = (spaces ?? []).filter(
-    (s) => activeType === 'TODOS' || (s.spaceType ?? s.type) === activeType
+  const list = ((spaces as Space[] | undefined) ?? []).filter(
+    (s) => activeType === 'TODOS' || (s.spaceType ?? s.type) === activeType,
   )
 
   const openNew = () => {
@@ -51,64 +89,64 @@ export default function SpacesPage() {
     setModalOpen(true)
   }
 
-  const openEdit = (s) => {
+  const openEdit = (s: Space) => {
     setEditing(s)
     setForm({
-      spaceName:      s.spaceName ?? s.name ?? '',
-      spaceType:      s.spaceType ?? s.type ?? 'GYM',
-      spaceLocation:  s.spaceLocation ?? s.location ?? '',
-      capacityNum:    s.capacityNum ?? s.capacity ?? '',
-      equipmentDesc:  s.equipmentDesc ?? s.equipment ?? '',
-      openingTime:    s.openingTime ?? '',
-      closingTime:    s.closingTime ?? '',
+      spaceName:       s.spaceName ?? s.name ?? '',
+      spaceType:       s.spaceType ?? s.type ?? 'GYM',
+      spaceLocation:   s.spaceLocation ?? s.location ?? '',
+      capacityNum:     s.capacityNum ?? s.capacity ?? '',
+      equipmentDesc:   s.equipmentDesc ?? s.equipment ?? '',
+      openingTime:     s.openingTime ?? '',
+      closingTime:     s.closingTime ?? '',
       requiresBooking: s.requiresBooking ?? false,
     })
     setModalOpen(true)
   }
 
-  const onChange = (e) => {
-    const { name, value, type, checked } = e.target
+  const onChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const target = e.target as HTMLInputElement
+    const { name, value, type, checked } = target
     setForm((f) => ({ ...f, [name]: type === 'checkbox' ? checked : value }))
   }
 
-  const handleSave = async (e) => {
+  const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    setSaving(true)
     setFeedback({ type: '', msg: '' })
+    const payload = {
+      ...form,
+      capacityNum: form.capacityNum ? Number(form.capacityNum) : null,
+      openingTime: form.openingTime || null,
+      closingTime: form.closingTime || null,
+      spaceLocation: typeof form.spaceLocation === 'string' ? form.spaceLocation.trim() || null : null,
+      equipmentDesc: typeof form.equipmentDesc === 'string' ? form.equipmentDesc.trim() || null : null,
+    }
     try {
-      const payload = {
-        ...form,
-        capacityNum: form.capacityNum ? Number(form.capacityNum) : null,
-        openingTime: form.openingTime || null,
-        closingTime: form.closingTime || null,
-        spaceLocation: form.spaceLocation?.trim() || null,
-        equipmentDesc: form.equipmentDesc?.trim() || null,
+      if (editing) {
+        await updateMutation.mutateAsync({ id: editing.id, data: payload })
+      } else {
+        await createMutation.mutateAsync(payload)
       }
-      if (editing) await spacesApi.updateSpace(editing.id, payload)
-      else await spacesApi.createSpace(payload)
       setModalOpen(false)
       setFeedback({ type: 'success', msg: editing ? 'Espacio actualizado.' : 'Espacio creado.' })
-      refetch()
     } catch (err) {
-      setFeedback({ type: 'error', msg: err?.response?.data?.message ?? 'No se pudo guardar.' })
-    } finally {
-      setSaving(false)
+      const e = err as { response?: { data?: { message?: string } } }
+      setFeedback({ type: 'error', msg: e?.response?.data?.message ?? 'No se pudo guardar.' })
     }
   }
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (id: number) => {
     if (!window.confirm('¿Eliminar este espacio? Esta acción no se puede deshacer.')) return
-    setDeletingId(id)
     try {
-      await spacesApi.deleteSpace(id)
+      await deleteMutation.mutateAsync(id)
       setFeedback({ type: 'success', msg: 'Espacio eliminado.' })
-      refetch()
     } catch (err) {
-      setFeedback({ type: 'error', msg: err?.response?.data?.message ?? 'No se pudo eliminar.' })
-    } finally {
-      setDeletingId(null)
+      const e = err as { response?: { data?: { message?: string } } }
+      setFeedback({ type: 'error', msg: e?.response?.data?.message ?? 'No se pudo eliminar.' })
     }
   }
+
+  const saving = createMutation.isPending || updateMutation.isPending
 
   return (
     <div className="page">
@@ -183,7 +221,7 @@ export default function SpacesPage() {
                       <Button
                         variant="danger"
                         size="sm"
-                        loading={deletingId === space.id}
+                        loading={deleteMutation.isPending && deleteMutation.variables === space.id}
                         onClick={() => handleDelete(space.id)}
                       >
                         ✕ Eliminar

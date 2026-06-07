@@ -6,6 +6,7 @@ import {
   selectUser,
   selectToken,
 } from '../store/slices/authSlice'
+import { queryClient } from '../lib/queryClient'
 
 /**
  * Hook de compatibilidad. Mantiene la misma firma pública que tenía el
@@ -27,6 +28,9 @@ export function useAuth() {
 
   const logout = useCallback(() => {
     dispatch(logoutAction())
+    // Limpia toda la caché de TanStack Query para evitar que el siguiente
+    // login vea datos del usuario anterior (mensajes, recomendaciones, etc.).
+    queryClient.clear()
   }, [dispatch])
 
   const hasRole = useCallback(

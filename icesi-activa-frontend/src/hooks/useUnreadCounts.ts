@@ -1,50 +1,54 @@
-import { useState, useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useAppSelector } from '../store/hooks'
+import {
+  selectUnreadDelta,
+  selectMsgUnreadDelta,
+} from '../store/slices/notificationsSlice'
 import * as messagesApi from '../api/messages'
 import * as notifApi from '../api/notifications'
-import { useNotifications } from '../context/NotificationsContext'
+import { qk } from '../api/queries/keys'
+
+const POLL_MS = 60_000
+
+const extractCount = (r: unknown): number => {
+  if (typeof r === 'number') return r
+  if (r && typeof r === 'object') {
+    const obj = r as { count?: number; unread?: number }
+    return obj.count ?? obj.unread ?? 0
+  }
+  return 0
+}
 
 /**
- * Mantiene los contadores no-leídos de mensajes y notificaciones para el
- * Navbar. Combina dos fuentes:
+ * Contadores combinados de no-leídos para el Navbar.
  *
- *   1. Polling REST cada 60 s — autoritativo, sirve como fallback si el
- *      socket no está vivo.
- *   2. Deltas del NotificationsContext — incrementos en vivo desde STOMP
- *      (`unreadDelta` para `/topic/notifications` y `msgUnreadDelta` para
- *      `/user/queue/messages`). Se aplican encima del último valor REST y
- *      se reinician en cada poll para no contar dos veces.
+ * Antes: `setInterval(fetchCounts, 60_000)` manual + `useState` local.
+ * Ahora: dos `useQuery` con `refetchInterval` (TanStack se encarga de
+ * iniciar, parar y deduplicar el polling). Los deltas STOMP de Redux se
+ * suman encima de la última cifra cacheada — siguen siendo el camino
+ * "live" hasta que el siguiente poll (o un invalidate desde SocketBridge)
+ * reescriba el valor base.
  */
 export function useUnreadCounts() {
-  const [baseMessageCount, setBaseMessageCount] = useState(0)
-  const [baseNotifCount, setBaseNotifCount] = useState(0)
-  const { unreadDelta, msgUnreadDelta, resetUnreadDelta, resetMsgUnreadDelta } = useNotifications()
+  const unreadDelta = useAppSelector(selectUnreadDelta)
+  const msgUnreadDelta = useAppSelector(selectMsgUnreadDelta)
 
-  useEffect(() => {
-    let cancelled = false
+  const { data: messageBase = 0 } = useQuery({
+    queryKey: qk.messages.unreadCount(),
+    queryFn: async () => extractCount(await messagesApi.getUnreadCount()),
+    refetchInterval: POLL_MS,
+    refetchIntervalInBackground: false,
+  })
 
-    const fetchCounts = () => {
-      Promise.all([
-        messagesApi.getUnreadCount().catch(() => 0),
-        notifApi.getUnreadCount().catch(() => 0),
-      ]).then(([m, n]) => {
-        if (cancelled) return
-        setBaseMessageCount(typeof m === 'number' ? m : (m?.count ?? m?.unread ?? 0))
-        setBaseNotifCount(typeof n === 'number' ? n : (n?.count ?? n?.unread ?? 0))
-        resetUnreadDelta()
-        resetMsgUnreadDelta()
-      })
-    }
-
-    fetchCounts()
-    const id = setInterval(fetchCounts, 60_000)
-    return () => {
-      cancelled = true
-      clearInterval(id)
-    }
-  }, [resetUnreadDelta, resetMsgUnreadDelta])
+  const { data: notifBase = 0 } = useQuery({
+    queryKey: qk.notifications.unreadCount(),
+    queryFn: async () => extractCount(await notifApi.getUnreadCount()),
+    refetchInterval: POLL_MS,
+    refetchIntervalInBackground: false,
+  })
 
   return {
-    msgCount: baseMessageCount + msgUnreadDelta,
-    notifCount: baseNotifCount + unreadDelta,
+    msgCount: messageBase + msgUnreadDelta,
+    notifCount: notifBase + unreadDelta,
   }
 }

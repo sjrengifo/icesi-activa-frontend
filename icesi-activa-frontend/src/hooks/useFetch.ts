@@ -1,50 +1,53 @@
-import {
-  useState, useEffect, useCallback,
-  type DependencyList, type Dispatch, type SetStateAction,
-} from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import type { DependencyList } from 'react'
 
 export interface UseFetchResult<T> {
   data: T | null
   loading: boolean
   error: Error | null
   refetch: () => void
-  setData: Dispatch<SetStateAction<T | null>>
+  setData: (next: T | null) => void
 }
 
 /**
- * Hook genérico de fetching contra una promesa.
- * - `fetchFn`: función async que retorna T.
- * - `deps`: dependencias adicionales para refetch; si cambian, vuelve a llamar.
- * - `refetch()`: dispara una nueva ejecución sin esperar a cambios en deps.
+ * Adaptador de compatibilidad sobre TanStack Query.
  *
- * Gestiona estados loading/error y aborta en cleanup vía AbortController.
+ * Antes era un hook propio con `useState + useEffect + AbortController`.
+ * Hoy delega en `useQuery` para ganar caché compartida entre componentes,
+ * dedupe de peticiones concurrentes y refetch en background — todo sin que
+ * los 32 consumidores tengan que cambiar su firma.
+ *
+ * La `queryKey` se deriva de las `deps` que el caller ya provee. El primer
+ * elemento `__useFetch__` aísla este namespace de los hooks tipados que
+ * viven en `src/api/queries/*`.
+ *
+ * Reservas conocidas:
+ * - Si `fetchFn` es una closure que cambia identidad en cada render, la key
+ *   no captura ese cambio (solo `deps` lo hace). Es responsabilidad del
+ *   caller pasar deps que reflejen los parámetros reales — patrón ya usado
+ *   por todos los consumidores actuales.
+ * - `setData` ahora escribe en la caché vía `setQueryData`. Si el componente
+ *   solo quería un setter local, este cambio es transparente porque la
+ *   próxima invalidación re-fija el valor del servidor.
  */
 export function useFetch<T>(
   fetchFn: () => Promise<T>,
   deps: DependencyList = [],
 ): UseFetchResult<T> {
-  const [data, setData] = useState<T | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<Error | null>(null)
-  const [refreshKey, setRefreshKey] = useState(0)
+  const qc = useQueryClient()
 
-  const refetch = useCallback(() => setRefreshKey((k) => k + 1), [])
+  const queryKey: unknown[] = ['__useFetch__', ...deps]
 
-  useEffect(() => {
-    const controller = new AbortController()
-    setLoading(true)
-    setError(null)
-    fetchFn()
-      .then((result) => { if (!controller.signal.aborted) setData(result) })
-      .catch((err: unknown) => {
-        if (!controller.signal.aborted) {
-          setError(err instanceof Error ? err : new Error(String(err)))
-        }
-      })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
-    return () => controller.abort()
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, refreshKey])
+  const q = useQuery<T, Error>({
+    queryKey,
+    queryFn: fetchFn,
+  })
 
-  return { data, loading, error, refetch, setData }
+  return {
+    data: q.data ?? null,
+    loading: q.isPending,
+    error: q.error ?? null,
+    refetch: () => { void q.refetch() },
+    setData: (next) => { qc.setQueryData(queryKey, next) },
+  }
 }
