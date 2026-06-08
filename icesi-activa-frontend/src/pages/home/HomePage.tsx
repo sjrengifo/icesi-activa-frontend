@@ -8,14 +8,23 @@ import { StatCard } from '../../components/ui/StatCard'
 import { Spinner } from '../../components/ui/Spinner'
 import { timeAgo } from '../../utils/formatDate'
 
-const ROLE_LABEL = {
+const ROLE_LABEL: Record<string, string> = {
   ROLE_ADMIN: 'Administrador',
   ROLE_TRAINER: 'Entrenador',
   ROLE_STUDENT: 'Estudiante',
   ROLE_EMPLOYEE: 'Colaborador',
 }
 
-const ALL_MODULES = [
+interface ModuleEntry {
+  to: string
+  icon: string
+  title: string
+  desc: string
+  color: string
+  roles: string[]
+}
+
+const ALL_MODULES: ModuleEntry[] = [
   { to: '/progress',        icon: '📈', title: 'Mi Progreso',       desc: 'Visualiza tu historial y métricas',            color: 'mc-purple', roles: [] },
   { to: '/sessions',        icon: '🏃', title: 'Sesiones',          desc: 'Registra y revisa tus sesiones de entrenamiento', color: 'mc-green', roles: [] },
   { to: '/routines',        icon: '📋', title: 'Rutinas',           desc: 'Gestiona y adopta rutinas de entrenamiento',   color: 'mc-cyan',   roles: [] },
@@ -30,6 +39,14 @@ const ALL_MODULES = [
   { to: '/admin',           icon: '⚙️', title: 'Administración',   desc: 'Gestión completa del sistema',                 color: 'mc-red',    roles: ['ROLE_ADMIN'] },
 ]
 
+/**
+ * Vitrina TailwindCSS: el HomePage migra todos los inline-styles a
+ * utilidades Tailwind, preservando los componentes propios (`StatCard`,
+ * `module-card`). El hero, los grids responsivos, el banner de
+ * recomendaciones y las últimas sesiones se expresan con utilidades
+ * apuntando a nuestros tokens (`bg-card`, `text-muted`, `text-accent`,
+ * `rounded-app`, `border-accent2`).
+ */
 export default function HomePage() {
   const { user } = useAuth()
   const userRoles = user?.roles ?? []
@@ -41,48 +58,53 @@ export default function HomePage() {
   const { data: weekly } = useFetch(progressApi.getMyWeekly)
   const { data: recentSessions, loading: rsl } = useFetch(sessionApi.getMyRecentSessions)
   const { data: recCount } = useFetch(
-    isStudentOrEmployee ? recommendationsApi.getMyUnreadCount : () => Promise.resolve(0)
+    isStudentOrEmployee ? recommendationsApi.getMyUnreadCount : () => Promise.resolve(0),
   )
 
   const visibleModules = ALL_MODULES.filter(
-    (m) => m.roles.length === 0 || m.roles.some((r) => userRoles.includes(r))
+    (m) => m.roles.length === 0 || m.roles.some((r) => userRoles.includes(r)),
   )
 
-  const unreadRecCount = typeof recCount === 'number' ? recCount : (recCount?.count ?? 0)
+  const unreadRecCount = typeof recCount === 'number'
+    ? recCount
+    : ((recCount as { count?: number } | null)?.count ?? 0)
 
   return (
     <div className="page">
+      {/* Hero greeting */}
       <div className="hero-greeting">
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
+        <div className="flex items-start justify-between flex-wrap gap-4">
           <div>
             <h1>¡Hola, {user?.name?.split(' ')[0]}! 👋</h1>
-            <p className="subtitle" style={{ marginTop: '0.3rem' }}>
+            <p className="subtitle mt-1">
               {today.charAt(0).toUpperCase() + today.slice(1)}
             </p>
           </div>
-          <span className="badge badge-green" style={{ fontSize: '0.85rem', padding: '6px 14px' }}>
+          <span className="badge badge-green text-[0.85rem] !px-3.5 !py-1.5">
             {ROLE_LABEL[primaryRole] ?? primaryRole}
           </span>
         </div>
-        <p style={{ marginTop: '1rem', color: 'var(--muted)' }}>
+        <p className="mt-4 text-muted">
           Bienvenido a tu plataforma de bienestar universitario. ¿Qué harás hoy?
         </p>
       </div>
 
       {/* Recommendation banner */}
       {isStudentOrEmployee && unreadRecCount > 0 && (
-        <div className="alert alert-info" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="alert alert-info mb-6 flex justify-between items-center">
           <span>💡 Tienes {unreadRecCount} recomendación{unreadRecCount !== 1 ? 'es' : ''} nueva{unreadRecCount !== 1 ? 's' : ''} de tu entrenador.</span>
-          <Link to="/recommendations" style={{ color: 'var(--accent2)', fontWeight: 600, whiteSpace: 'nowrap', marginLeft: '1rem' }}>Ver →</Link>
+          <Link to="/recommendations" className="text-accent2 font-semibold whitespace-nowrap ml-4">
+            Ver →
+          </Link>
         </div>
       )}
 
       {/* Activity stats */}
-      <div className="section-title" style={{ marginBottom: '1rem' }}>Resumen de actividad</div>
+      <div className="section-title mb-4">Resumen de actividad</div>
       {sl ? (
-        <div style={{ marginBottom: '2rem' }}><Spinner /></div>
+        <div className="mb-10"><Spinner /></div>
       ) : (
-        <div className="grid-3" style={{ marginBottom: '2rem' }}>
+        <div className="grid-3 mb-10">
           <StatCard label="Total sesiones" value={stats?.totalSessions ?? 0} color="green" icon="🏃" />
           <StatCard label="Ejercicios completados" value={stats?.completedExercises ?? 0} color="cyan" icon="💪" />
           <StatCard
@@ -96,15 +118,15 @@ export default function HomePage() {
 
       {/* Weekly summary tile */}
       {weekly && (weekly.totalRecords ?? 0) > 0 && (
-        <div className="card" style={{ marginBottom: '2rem', borderLeft: '4px solid var(--accent2)' }}>
-          <h3 style={{ fontSize: '1rem', margin: 0 }}>📅 Resumen de la semana</h3>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.25rem', marginTop: '0.6rem' }}>
+        <div className="card mb-10 border-l-4 border-l-accent2">
+          <h3 className="text-base m-0">📅 Resumen de la semana</h3>
+          <div className="flex flex-wrap gap-5 mt-3">
             <span className="text-sm">
-              <strong style={{ color: 'var(--accent)' }}>{weekly.totalRecords}</strong>{' '}
+              <strong className="text-accent">{weekly.totalRecords}</strong>{' '}
               <span className="text-muted">registro(s) esta semana</span>
             </span>
             <span className="text-sm">
-              <strong style={{ color: 'var(--accent2)' }}>{weekly.completedExercises ?? 0}</strong>{' '}
+              <strong className="text-accent2">{weekly.completedExercises ?? 0}</strong>{' '}
               <span className="text-muted">completados</span>
             </span>
             {weekly.avgEffortLevel != null && (
@@ -113,7 +135,9 @@ export default function HomePage() {
                 <span className="text-muted">esfuerzo</span>
               </span>
             )}
-            <Link to="/progress" className="text-sm" style={{ color: 'var(--accent2)', fontWeight: 600, marginLeft: 'auto' }}>Ver detalle →</Link>
+            <Link to="/progress" className="text-sm text-accent2 font-semibold ml-auto">
+              Ver detalle →
+            </Link>
           </div>
         </div>
       )}
@@ -121,25 +145,15 @@ export default function HomePage() {
       {/* Recent sessions */}
       {!rsl && recentSessions && recentSessions.length > 0 && (
         <>
-          <div className="section-title" style={{ marginBottom: '1rem' }}>Últimas sesiones</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '2rem' }}>
+          <div className="section-title mb-4">Últimas sesiones</div>
+          <div className="flex flex-col gap-3 mb-10">
             {recentSessions.slice(0, 3).map((s) => (
               <Link
                 key={s.id}
                 to={`/sessions/${s.id}`}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '0.75rem 1rem',
-                  background: 'var(--card)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 'var(--radius)',
-                  textDecoration: 'none',
-                  color: 'var(--text)',
-                }}
+                className="flex justify-between items-center gap-4 px-6 py-4 bg-card border border-border rounded-app text-text no-underline hover:border-accent transition-colors"
               >
-                <span style={{ fontWeight: 500 }}>
+                <span className="font-medium">
                   {s.sessionDate ? new Date(s.sessionDate).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'short' }) : 'Sesión'}
                 </span>
                 <span className="text-muted text-sm">{timeAgo(s.sessionDate)}</span>
@@ -149,10 +163,10 @@ export default function HomePage() {
         </>
       )}
 
-      <div className="section-title" style={{ marginBottom: '1rem' }}>Módulos</div>
+      <div className="section-title mb-4">Módulos</div>
       <div className="grid-auto">
         {visibleModules.map((mod) => (
-          <Link key={mod.to} to={mod.to} className={`module-card ${mod.color}`} style={{ textDecoration: 'none' }}>
+          <Link key={mod.to} to={mod.to} className={`module-card ${mod.color} no-underline`}>
             <div className="module-card-icon">{mod.icon}</div>
             <div className="module-card-title">{mod.title}</div>
             <div className="module-card-desc">{mod.desc}</div>
