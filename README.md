@@ -158,28 +158,28 @@ Todas las pruebas asumen el sitio desplegado y los usuarios seed (contraseña `p
 | Email | Rol |
 |---|---|
 | `admin@icesi.edu.co` | ADMIN |
-| `trainer1@icesi.edu.co` | TRAINER |
-| `student1@icesi.edu.co` | STUDENT |
-| `employee1@icesi.edu.co` | EMPLOYEE |
+| `entrenador@icesi.edu.co` | TRAINER |
+| `estudiante@icesi.edu.co` | STUDENT |
+| `empleado@icesi.edu.co` | EMPLOYEE |
 
 | # | Requerimiento | Flujo para evidenciarlo |
 |---|---|---|
 | **1** | Iniciar sesión con cuenta institucional | Abrir `/login` → ingresar correo + contraseña → redirige a `/home` con sesión persistida (refrescar mantiene la sesión gracias a redux-persist). |
-| **2** | Crear/editar rutinas eligiendo ejercicios | Login como `student1` → "Mis rutinas" → **Nueva rutina** → en `RoutineFormPage` agregar ejercicios desde el catálogo (`AddExerciseModal`) o crear personalizados → guardar → aparece en la lista. |
+| **2** | Crear/editar rutinas eligiendo ejercicios | Login como `estudiante` → "Mis rutinas" → **Nueva rutina** → en `RoutineFormPage` agregar ejercicios desde el catálogo (`AddExerciseModal`) o crear personalizados → guardar → aparece en la lista. |
 | **3** | Catálogo de ejercicios (tipo, dificultad, video) | "Ejercicios" → ver tarjetas con `type` (cardio/strength/mobility), `difficulty`, `durationMinutes`, link a `videoUrl`. Filtros por tipo y dificultad. |
 | **4** | Registrar progreso (reps, tiempo, esfuerzo) | Dentro de una rutina, abrir **Sesión** → registrar reps/series/tiempo/esfuerzo por ejercicio → "Finalizar sesión" → queda en historial. |
-| **5** | Entrenador ve rutinas/progreso de asignados | Login como `trainer1` → "Mis estudiantes" → seleccionar uno → ver sus rutinas y métricas en tarjetas + gráfico. |
+| **5** | Entrenador ve rutinas/progreso de asignados | Login como `entrenador` → "Mis estudiantes" → seleccionar uno → ver sus rutinas y métricas en tarjetas + gráfico. |
 | **6** | Entrenador genera recomendaciones | En la vista del estudiante asignado → "Recomendaciones" → crear texto/sugerencia → el estudiante la ve en su panel. |
-| **7** | Entrenador sube rutinas prediseñadas | Como `trainer1`, **Rutinas → Plantillas → Nueva** → los estudiantes la ven en la pestaña "Plantillas" y pueden adoptarla. |
+| **7** | Entrenador sube rutinas prediseñadas | Como `entrenador`, **Rutinas → Plantillas → Nueva** → los estudiantes la ven en la pestaña "Plantillas" y pueden adoptarla. |
 | **8** | Eventos y espacios | Login cualquiera → "Eventos" o "Espacios" → ver listado con horarios; admin puede crear/editar. |
 | **9** | Panel administrativo | Login como `admin` → módulo **Admin** con sub-secciones: Usuarios, Roles & Permisos, Asignaciones entrenador↔usuario, Espacios, Ejercicios, Eventos. |
 | **10** | Historial de actividades y rutinas | "Mi progreso → Historial" → ver sesiones anteriores con métricas y rutina asociada. |
 | **11** | Estadísticas con gráficos (recharts) | "Mi progreso" → gráficos de progreso semanal y mensual (volumen, sesiones, esfuerzo promedio). |
-| **12** | Seguridad y control de acceso por rol | Intentar entrar a `/admin/users` como `student1` → redirige a `/unauthorized`. El JWT viaja en `Authorization`; expira → 401 → logout automático. |
+| **12** | Seguridad y control de acceso por rol | Intentar entrar a `/admin/users` como `estudiante` → redirige a `/unauthorized`. El JWT viaja en `Authorization`; expira → 401 → logout automático. |
 | **13** | UI accesible y responsive | Probar el sitio en móvil (DevTools 360×640): navbar colapsa, formularios apilan, tablas se vuelven listas. Foco visible, contrastes AA. |
 | **14** | Reportes PDF | "Mi progreso → Descargar reporte (PDF)" → genera con **jspdf** un PDF con métricas, rutinas y gráfico embebido. |
-| **15** | Notificaciones en tiempo real (WS) | Sesión A como `student1`, sesión B como `admin` → admin crea un nuevo evento → en la sesión A aparece un toast y se incrementa el contador de la campana **sin recargar**. |
-| **16** | Mensajes entrenador → usuario | Sesión A como `trainer1`, sesión B como `student1` (asignado) → trainer envía mensaje desde "Mis estudiantes → chat" → student lo recibe al instante (STOMP `/user/queue/messages`). |
+| **15** | Notificaciones en tiempo real (WS) | Sesión A como `estudiante`, sesión B como `admin` → admin crea un nuevo evento → en la sesión A aparece un toast y se incrementa el contador de la campana **sin recargar**. |
+| **16** | Mensajes entrenador → usuario | Sesión A como `entrenador`, sesión B como `estudiante` (asignado) → trainer envía mensaje desde "Mis estudiantes → chat" → student lo recibe al instante (STOMP `/user/queue/messages`). |
 
 ---
 
