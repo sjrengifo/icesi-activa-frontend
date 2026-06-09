@@ -16,6 +16,8 @@ Este repositorio corresponde **solo al frontend**. El backend (Spring Boot + JWT
 
 **Despliegue en producción:** http://3.142.222.50/ (EC2 + Docker + Nginx — ver §8).
 
+**Demo en video:** https://youtu.be/rK31sVayK6Q
+
 ---
 
 ## 2. Stack
