@@ -1,0 +1,293 @@
+/* ═══════════════════════════════════════════════════════════════════
+   login.css — Página de Login
+   Inspirado en la UI Thymeleaf del backend (split hero + form, paleta
+   negro/verde/blanco). Reusa tokens de design-system (`--bg`, `--accent`,
+   `--card`, `--border`, `--muted`, `--text`) ya definidos en base.css.
+═══════════════════════════════════════════════════════════════════ */
+
+.login-page {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ── Hero (izquierda) ─────────────────────────────────────────────── */
+.login-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 70% 60% at 25% 50%, rgba(74,222,128,0.12) 0%, transparent 70%),
+    linear-gradient(135deg, #0d1f14 0%, #0a0d12 60%, #000000 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4rem 4.5rem;
+}
+
+.login-hero::after {
+  /* Trazo verde sutil arriba a la derecha, evoca el "highlight" de la marca */
+  content: '';
+  position: absolute;
+  top: -120px;
+  right: -120px;
+  width: 360px;
+  height: 360px;
+  background: radial-gradient(circle, rgba(74,222,128,0.18) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.login-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(74,222,128,0.08);
+  border: 1px solid rgba(74,222,128,0.3);
+  color: #86efac;
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  margin-bottom: 2.5rem;
+  width: fit-content;
+}
+
+.login-hero-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.15;
+  margin: 0 0 1.25rem;
+  color: #ffffff;
+}
+.login-hero-title .accent { color: var(--accent); }
+
+.login-hero-lead {
+  color: #9ca3af;
+  font-size: 1rem;
+  line-height: 1.7;
+  max-width: 420px;
+  margin: 0 0 2.75rem;
+}
+
+.login-hero-features {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 460px;
+}
+
+.login-hero-feat {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  color: #d1d5db;
+  font-size: 0.92rem;
+}
+
+.login-hero-feat .feat-icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  background: rgba(74,222,128,0.1);
+  border: 1px solid rgba(74,222,128,0.2);
+  border-radius: 10px;
+}
+
+.login-hero-footer {
+  margin-top: 3rem;
+  color: #6b7280;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ── Form side (derecha) ──────────────────────────────────────────── */
+.login-form-side {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 2rem;
+}
+
+.login-box {
+  width: 100%;
+  max-width: 420px;
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 1.3rem;
+  color: var(--accent);
+  margin-bottom: 2.5rem;
+}
+
+.login-brand .brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  background: rgba(74,222,128,0.12);
+  border: 1px solid rgba(74,222,128,0.3);
+  border-radius: 10px;
+  font-size: 1.1rem;
+}
+
+.login-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 1.8rem;
+  margin: 0 0 0.4rem;
+  color: #ffffff;
+}
+
+.login-subtitle {
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin: 0 0 2rem;
+}
+
+.login-form { display: flex; flex-direction: column; gap: 1rem; }
+
+/* Input field con label compacto encima — sobrescribe ligeramente la
+   apariencia de `.form-control` para sentirse más "premium" en login. */
+.login-form .form-control {
+  background: #14171f;
+  border: 1px solid #2a2f3f;
+  color: #ffffff;
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  font-size: 0.95rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.login-form .form-control:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(74,222,128,0.15);
+}
+.login-form .form-control::placeholder { color: #4b5563; }
+
+.login-form .form-label {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #d1d5db;
+  margin-bottom: 0.4rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.login-options {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.login-options label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  user-select: none;
+}
+.login-options input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.login-cta {
+  width: 100%;
+  background: var(--accent);
+  color: #0d0f14;
+  border: none;
+  border-radius: 10px;
+  padding: 0.95rem 1rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+  font-family: 'Syne', sans-serif;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.05s, box-shadow 0.15s;
+  margin-top: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.login-cta:hover { background: #5eea91; box-shadow: 0 8px 24px rgba(74,222,128,0.18); }
+.login-cta:active { transform: scale(0.98); }
+.login-cta:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.login-cta-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(13,15,20,0.3);
+  border-top-color: #0d0f14;
+  border-radius: 50%;
+  animation: login-spin 0.6s linear infinite;
+}
+@keyframes login-spin { to { transform: rotate(360deg); } }
+
+.login-footer {
+  text-align: center;
+  margin-top: 1.75rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.login-footer a {
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
+}
+.login-footer a:hover { text-decoration: underline; }
+
+/* Alert override: más cerca al "alert-error" de Thymeleaf */
+.login-alert {
+  background: rgba(239,68,68,0.08);
+  border: 1px solid rgba(239,68,68,0.35);
+  color: #fca5a5;
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+  font-size: 0.88rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+.login-alert .login-alert-icon { flex-shrink: 0; }
+.login-alert button {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.95rem;
+  opacity: 0.7;
+}
+.login-alert button:hover { opacity: 1; }
+
+/* ── Responsive ──────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .login-page { grid-template-columns: 1fr; }
+  .login-hero { display: none; }
+  .login-form-side { padding: 2.5rem 1.25rem; }
+}

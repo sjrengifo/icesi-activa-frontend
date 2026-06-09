@@ -1,5 +1,5 @@
+import { useId, type DependencyList } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import type { DependencyList } from 'react'
 
 export interface UseFetchResult<T> {
   data: T | null
@@ -12,31 +12,31 @@ export interface UseFetchResult<T> {
 /**
  * Adaptador de compatibilidad sobre TanStack Query.
  *
- * Antes era un hook propio con `useState + useEffect + AbortController`.
- * Hoy delega en `useQuery` para ganar caché compartida entre componentes,
- * dedupe de peticiones concurrentes y refetch en background — todo sin que
- * los 32 consumidores tengan que cambiar su firma.
+ * Cada call-site recibe un slot de caché exclusivo gracias a `useId`,
+ * que es estable por instancia del hook entre renders. Esto evita el bug
+ * en el que dos llamadas a `useFetch` con `deps` idénticas (o vacías)
+ * compartían `queryKey` y "robaban" datos entre sí — por ejemplo, en
+ * HomePage cuatro fetches sin deps colapsaban en un único slot y solo
+ * uno fetcheaba realmente, mientras los otros tres recibían su dato.
  *
- * La `queryKey` se deriva de las `deps` que el caller ya provee. El primer
- * elemento `__useFetch__` aísla este namespace de los hooks tipados que
- * viven en `src/api/queries/*`.
+ * Trade-off consciente: este adaptador NO comparte caché entre componentes
+ * que casualmente fetcheen lo mismo. Para datos verdaderamente compartidos
+ * (con dedupe e invalidación cruzada) están los hooks tipados en
+ * `src/api/queries/*.ts`. Este adaptador existe para mantener la firma
+ * pública del viejo `useFetch` y migrar páginas a TanStack sin tocar los
+ * 50+ consumidores de un golpe.
  *
- * Reservas conocidas:
- * - Si `fetchFn` es una closure que cambia identidad en cada render, la key
- *   no captura ese cambio (solo `deps` lo hace). Es responsabilidad del
- *   caller pasar deps que reflejen los parámetros reales — patrón ya usado
- *   por todos los consumidores actuales.
- * - `setData` ahora escribe en la caché vía `setQueryData`. Si el componente
- *   solo quería un setter local, este cambio es transparente porque la
- *   próxima invalidación re-fija el valor del servidor.
+ * Las `deps` que el caller ya pasa siguen siendo parte de la `queryKey`,
+ * así que cambiar `[id]` u otros valores sigue disparando refetch como
+ * antes.
  */
 export function useFetch<T>(
   fetchFn: () => Promise<T>,
   deps: DependencyList = [],
 ): UseFetchResult<T> {
   const qc = useQueryClient()
-
-  const queryKey: unknown[] = ['__useFetch__', ...deps]
+  const instanceId = useId()
+  const queryKey: unknown[] = ['__useFetch__', instanceId, ...deps]
 
   const q = useQuery<T, Error>({
     queryKey,

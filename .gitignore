@@ -19,6 +19,10 @@ dist-ssr/
 .env.local
 .env.*.local
 
+# Secrets — SSH keys, certs
+*.pem
+*.key
+
 # Logs
 logs/
 *.log

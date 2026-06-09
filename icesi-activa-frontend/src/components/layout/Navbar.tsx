@@ -4,7 +4,14 @@ import { useAuth } from '../../context/AuthContext'
 import { Avatar } from '../ui/Avatar'
 import { useUnreadCounts } from '../../hooks/useUnreadCounts'
 
-const NAV_ITEMS = [
+interface NavItem {
+  to: string
+  label: string
+  roles: string[]
+  badge?: 'msg' | 'notif'
+}
+
+const NAV_ITEMS: NavItem[] = [
   { to: '/exercises',       label: 'Ejercicios',      roles: [] },
   { to: '/routines',        label: 'Rutinas',          roles: [] },
   { to: '/events',          label: 'Eventos',           roles: [] },
@@ -21,6 +28,13 @@ const NAV_ITEMS = [
   { to: '/admin',           label: 'Admin',             roles: ['ROLE_ADMIN'] },
 ]
 
+/**
+ * Vitrina TailwindCSS: el Navbar conserva las clases del design-system
+ * (`.main-nav`, `.nav-link`, etc.) para no rehacer el layout responsive
+ * del hamburger, pero los micro-detalles (badge contadores, botón logout
+ * con tinte danger, posicionamiento del badge) se expresan con utilidades
+ * Tailwind. Demuestra coexistencia entre ambos sistemas.
+ */
 export function Navbar() {
   const { user, logout, isAuth } = useAuth()
   const navigate = useNavigate()
@@ -31,7 +45,7 @@ export function Navbar() {
 
   const userRoles = user?.roles ?? []
   const visibleItems = NAV_ITEMS.filter(
-    (item) => item.roles.length === 0 || item.roles.some((r) => userRoles.includes(r))
+    (item) => item.roles.length === 0 || item.roles.some((r) => userRoles.includes(r)),
   )
 
   const handleLogout = () => {
@@ -39,7 +53,7 @@ export function Navbar() {
     navigate('/login')
   }
 
-  const getBadgeCount = (badge) => {
+  const getBadgeCount = (badge?: 'msg' | 'notif') => {
     if (badge === 'msg') return msgCount
     if (badge === 'notif') return notifCount
     return 0
@@ -61,10 +75,12 @@ export function Navbar() {
               className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
               onClick={() => setMenuOpen(false)}
             >
-              <span style={{ position: 'relative' }}>
+              <span className="relative inline-flex items-center">
                 {item.label}
                 {count > 0 && (
-                  <span className="nav-badge">{count > 9 ? '9+' : count}</span>
+                  <span className="nav-badge ml-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-accent text-bg text-[0.65rem] font-bold">
+                    {count > 9 ? '9+' : count}
+                  </span>
                 )}
               </span>
             </NavLink>
@@ -77,7 +93,10 @@ export function Navbar() {
           Hola, <strong>{user?.name?.split(' ')[0]}</strong>
         </span>
         <Avatar name={user?.name} size="sm" />
-        <button className="btn btn-sm btn-ghost" onClick={handleLogout} style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}>
+        <button
+          className="btn btn-sm btn-ghost !text-danger !border-danger hover:!bg-danger/10"
+          onClick={handleLogout}
+        >
           Salir
         </button>
         <button
