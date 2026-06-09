@@ -1,3 +1,35 @@
+/* ─────────────────────────────────────────────────────────────────────
+   TailwindCSS v4 — capa de utilidades (utility-first).
+   Convive con nuestro design-system propio (clases `.btn`, `.card`, etc.).
+   El bloque `@theme` reexpone nuestros tokens como variables que Tailwind
+   convierte en utilidades: `bg-bg`, `text-accent`, `border-border`,
+   `rounded-app`, `font-display`, etc.
+   ─────────────────────────────────────────────────────────────────── */
+@import "tailwindcss";
+
+@theme {
+  --color-bg:        #0d0f14;
+  --color-surface:   #161920;
+  --color-card:      #1e2230;
+  --color-border:    #2a2f3f;
+
+  --color-accent:    #4ade80;
+  --color-accent2:   #22d3ee;
+  --color-accent3:   #a78bfa;
+  --color-accent4:   #fb923c;
+  --color-danger:    #f87171;
+  --color-warn:      #fbbf24;
+
+  --color-text:      #e8eaf0;
+  --color-muted:     #6b7280;
+
+  --radius-app:      12px;
+  --radius-app-lg:   16px;
+
+  --font-display:    "Syne", sans-serif;
+  --font-sans:       "DM Sans", sans-serif;
+}
+
 @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&display=swap');
 
 /* =============================================
@@ -28,11 +60,18 @@
 
 /* =============================================
    RESET & BASE
+   Vive en @layer base para que las utilidades de Tailwind v4
+   (que están en @layer utilities) puedan sobreescribir margin/padding.
+   Sin la capa, `* { padding: 0 }` quedaba sin capa y le ganaba a
+   `.p-8`, `.mt-5`, etc. — el bug se veía como cards sin padding
+   interno (ver /register).
    ============================================= */
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
 }
 
 html {
@@ -569,6 +608,96 @@ textarea.form-control {
 
 .nav-user strong { color: var(--text); }
 
+/* Nav badge (unread count) */
+.nav-badge {
+  position: absolute;
+  top: -6px;
+  right: -10px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 700;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* Hamburger button — hidden on desktop */
+.nav-hamburger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 1.1rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .nav-hamburger { display: flex; }
+  .nav-user-hide { display: none; }
+
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: var(--nav-h);
+    left: 0;
+    right: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-direction: column;
+    gap: 0;
+    padding: 0.5rem 0;
+    z-index: 200;
+    overflow-x: visible;
+  }
+
+  .nav-links.nav-links-open {
+    display: flex;
+  }
+
+  .nav-link {
+    padding: 0.75rem 1.5rem;
+    border-radius: 0;
+    font-size: 0.95rem;
+  }
+}
+
+/* Table scroll on mobile */
+.table-wrapper {
+  overflow-x: auto;
+}
+
+/* Grids collapse on mobile */
+@media (max-width: 640px) {
+  .grid-auto, .grid-auto-lg {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Messages layout collapses on mobile */
+@media (max-width: 640px) {
+  .messages-layout {
+    grid-template-columns: 1fr !important;
+  }
+  .messages-detail-hidden {
+    display: none;
+  }
+  .messages-detail-shown {
+    display: flex;
+  }
+}
+
 /* =============================================
    STAT CARD
    ============================================= */
@@ -788,6 +917,44 @@ textarea.form-control {
 }
 
 /* =============================================
+   RANGE / SLIDER
+   ============================================= */
+.range-input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  outline: none;
+  cursor: pointer;
+}
+.range-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--card);
+  box-shadow: 0 2px 6px rgba(0,0,0,.35);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.range-input::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+.range-input::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--card);
+  box-shadow: 0 2px 6px rgba(0,0,0,.35);
+  cursor: pointer;
+}
+
+/* =============================================
    CONVERSATION / MESSAGES
    ============================================= */
 .message-bubble {
@@ -819,15 +986,11 @@ textarea.form-control {
 .flex-col { flex-direction: column; }
 .items-center { align-items: center; }
 .justify-between { justify-content: space-between; }
-.gap-1 { gap: 0.5rem; }
-.gap-2 { gap: 1rem; }
-.gap-3 { gap: 1.5rem; }
-.mt-1 { margin-top: 0.5rem; }
-.mt-2 { margin-top: 1rem; }
-.mt-3 { margin-top: 1.5rem; }
-.mb-1 { margin-bottom: 0.5rem; }
-.mb-2 { margin-bottom: 1rem; }
-.mb-3 { margin-bottom: 1.5rem; }
+/* Las utilidades .gap-N / .mt-N / .mb-N se eliminaron: colisionaban con
+   las de Tailwind v4 (mismo nombre, distinto valor) y como nuestro CSS
+   carga después en cascada, ganaba el valor legacy y rompía los layouts
+   migrados. Ahora Tailwind se encarga del namespace de spacing
+   (gap-2 = 0.5rem, gap-3 = 0.75rem, mt-1 = 0.25rem, etc.). */
 .text-muted { color: var(--muted); }
 .text-sm { font-size: 0.85rem; }
 .text-xs { font-size: 0.78rem; }

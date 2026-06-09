@@ -8,6 +8,10 @@
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <!-- sockjs-client referencia `global` (legado de Node) durante la
+         evaluación del módulo, antes de cualquier código de la app. Definirlo
+         aquí es la única forma de que esté disponible a tiempo. -->
+    <script>window.global = window;</script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
